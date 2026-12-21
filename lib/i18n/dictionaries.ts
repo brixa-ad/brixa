@@ -1552,6 +1552,13 @@ const bg = {
     pageTitle: "Нещо се обърка",
     pageHint: "Опитайте отново. Ако грешката продължава, пишете на администратора и посочете кода по-долу.",
   },
+  version: {
+    newer: "Има нова версия на BRIXA.",
+    saveFirst: "Ако пишете нещо, първо го запишете.",
+    refresh: "Обнови",
+    oldPage: "BRIXA беше обновена",
+    oldPageHint: "Тази страница беше отворена преди обновяването и последното действие не се записа. Натиснете „Обнови“ и го направете отново.",
+  },
   clients: {
     title: "Клиенти",
     subtitleManager: "Всички клиенти на агенцията",
@@ -5362,6 +5369,13 @@ const en: Dictionary = {
     forbidden: "You don't have permission to do that.",
     pageTitle: "Something went wrong",
     pageHint: "Please try again. If it keeps happening, contact your administrator and include the code below.",
+  },
+  version: {
+    newer: "There is a new version of BRIXA.",
+    saveFirst: "If you're writing something, save it first.",
+    refresh: "Refresh",
+    oldPage: "BRIXA was updated",
+    oldPageHint: "This page was opened before the update and the last action wasn't saved. Press “Refresh” and do it again.",
   },
   clients: {
     title: "Clients",

@@ -1,5 +1,14 @@
+import { createHmac } from "node:crypto";
 import path from "node:path";
 import type { NextConfig } from "next";
+
+// What a page calls to save something has a name made with this key. A new key in every build would leave
+// the pages already open calling names the new version doesn't know, and what was typed there would be lost;
+// made from a secret the server has anyway, the key stays the same from one version to the next.
+const secret = process.env.VAPID_PRIVATE_KEY;
+if (secret && !process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY) {
+  process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY = createHmac("sha256", secret).update("brixa server actions").digest("base64");
+}
 
 const nextConfig: NextConfig = {
   // the PDF analysis needs its fonts on the server

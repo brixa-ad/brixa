@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Logo } from "@/components/Logo";
 import { NavLinks } from "@/components/NavLinks";
+import { NewVersion } from "@/components/NewVersion";
 import { PasskeyPrompt } from "@/components/passkey/PasskeyPrompt";
 import { ServiceWorker } from "@/components/push/ServiceWorker";
 import { PendingLogo } from "@/components/settings/PendingLogo";
@@ -24,6 +25,7 @@ import { PERSONAL } from "@/lib/personal";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getTheme } from "@/lib/theme-server";
+import { VERSION } from "@/lib/version";
 import { signOut } from "../login/actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -128,6 +130,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+      {VERSION && <NewVersion version={VERSION} />}
 
       <main className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-8">
         {/* the last days: on every page (before that, on Home) */}
