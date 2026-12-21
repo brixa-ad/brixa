@@ -59,7 +59,7 @@ export default async function CertificateCheckPage({ params }: PageProps<"/v/[co
           <dl className="mt-5 divide-y divide-line-soft text-sm">
             {[
               [V.holder, certificate.holder],
-              [V.agency, certificate.agency],
+              ...(certificate.agency !== certificate.holder ? [[V.agency, certificate.agency]] : []),
               [V.level, levelName(certificate.level, t)],
               [V.score, `${certificate.score}%`],
               [V.issued, formatDate(certificate.issued_on, lang)],

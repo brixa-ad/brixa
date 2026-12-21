@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { PERSONAL } from "@/lib/personal";
 
 // Sign-in pages, the app icons and manifest (phones fetch these before anyone signs in),
 // the service worker, /api/push (called by the database) and the calendar feed (read by
@@ -46,6 +47,9 @@ const PUBLIC_PATHS = [
   "/api/forms",
 ];
 
+// BRIXA for one broker: nothing to present and nobody to sign up
+const CLOSED_PATHS = ["/welcome", "/terms", "/dpa"];
+
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -75,9 +79,13 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
+  if (PERSONAL && CLOSED_PATHS.includes(pathname)) {
+    return redirectKeepingCookies(request, response, isSignedIn ? "/" : "/login");
+  }
+
   if (!isSignedIn && !isPublic) {
     // BRIXA's own address: a visitor sees what BRIXA is
-    return redirectKeepingCookies(request, response, pathname === "/" ? "/welcome" : "/login");
+    return redirectKeepingCookies(request, response, pathname === "/" && !PERSONAL ? "/welcome" : "/login");
   }
 
   if (isSignedIn && pathname === "/login") {

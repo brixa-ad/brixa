@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/format";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { getI18n } from "@/lib/i18n/server";
 import { bottomNavFor, menuFor } from "@/lib/nav";
+import { PERSONAL } from "@/lib/personal";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getTheme } from "@/lib/theme-server";
@@ -61,7 +62,7 @@ export default async function SettingsPage() {
         </Card>
 
         <div className="space-y-6">
-          {session!.platformAdmin && (
+          {session!.platformAdmin && !PERSONAL && (
             <Card title={t.platform.title} description={t.platform.detailsHint}>
               <Link href="/admin" className={buttonClass.primary}>
                 <Building2 className="size-4" />
@@ -70,7 +71,7 @@ export default async function SettingsPage() {
             </Card>
           )}
 
-          {session!.isOwner && (
+          {session!.isOwner && !PERSONAL && (
             <Card title={t.billing.title} description={subStatus} id="subscription">
               <Link href="/subscription" className={buttonClass.secondary}>
                 <CreditCard className="size-4" />
@@ -88,6 +89,7 @@ export default async function SettingsPage() {
               <AgencySettingsForm
                 organizationId={agency.id}
                 logoUrl={agency.logoUrl}
+                solo={session!.solo}
                 initial={{
                   name: agency.name,
                   phone: agency.phone ?? "",

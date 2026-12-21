@@ -39,10 +39,13 @@ export default async function ProfilePage() {
         title={t.profile.title}
         subtitle={session.solo ? t.profile.subtitleSolo : t.profile.subtitle}
         actions={
-          <Link href={`/team/${session.userId}`} className={buttonClass.secondary}>
-            <Eye className="size-4" />
-            {t.profile.viewPublic}
-          </Link>
+          // how the colleagues see it
+          !session.solo && (
+            <Link href={`/team/${session.userId}`} className={buttonClass.secondary}>
+              <Eye className="size-4" />
+              {t.profile.viewPublic}
+            </Link>
+          )
         }
       />
 

@@ -1,4 +1,5 @@
 import { agencyNotice, type AgencyContact } from "@/lib/legal";
+import { PERSONAL } from "@/lib/personal";
 
 /** Where a form points to: the notice at the bottom of the page. */
 export const PRIVACY_ANCHOR = "lichni-danni";
@@ -35,7 +36,7 @@ export function AgencyPrivacy({ agency, className = "" }: { agency: AgencyContac
           </section>
         ))}
         <p className="text-xs text-muted">
-          BRIXA обработва данните от името на агенцията —{" "}
+          BRIXA обработва данните от името на {PERSONAL ? "брокера" : "агенцията"} —{" "}
           <a href="/subprocessors" className="underline underline-offset-2 hover:text-fg">
             подизпълнители
           </a>{" "}
@@ -55,7 +56,7 @@ export function FormPrivacyLink({ agency }: { agency: string }) {
   return (
     <p lang="bg" className="text-center text-xs text-muted">
       <a href={`#${PRIVACY_ANCHOR}`} className="underline underline-offset-2 hover:text-fg">
-        Как {agency || "агенцията"} обработва личните ви данни
+        Как {agency || (PERSONAL ? "брокерът" : "агенцията")} обработва личните ви данни
       </a>
     </p>
   );

@@ -30,12 +30,15 @@ export function LoginForm({
   signInError,
   callbackFailed,
   emailConfirmed,
+  canSignUp = true,
   startOnSignUp = false,
   invitedEmail = null,
 }: {
   signInError: "invalidCredentials" | "genericError" | null;
   callbackFailed: boolean;
   emailConfirmed: boolean;
+  /** BRIXA for one broker: only signing in */
+  canSignUp?: boolean;
   /** came from "Try it free" */
   startOnSignUp?: boolean;
   /** came by an invitation's link: only the person's own details — they join the agency that invited them */
@@ -294,16 +297,18 @@ export function LoginForm({
         {isSignUp && <p className="text-center text-xs text-muted">{t.auth.trialNote}</p>}
       </form>
 
-      <p className="mt-4 text-center text-sm text-muted">
-        {isSignUp ? t.auth.haveAccount : t.auth.noAccount}{" "}
-        <button
-          type="button"
-          onClick={() => setMode(isSignUp ? "signIn" : "signUp")}
-          className="font-semibold text-accent-fg hover:text-fg"
-        >
-          {isSignUp ? t.auth.signIn : t.auth.signUp}
-        </button>
-      </p>
+      {canSignUp && (
+        <p className="mt-4 text-center text-sm text-muted">
+          {isSignUp ? t.auth.haveAccount : t.auth.noAccount}{" "}
+          <button
+            type="button"
+            onClick={() => setMode(isSignUp ? "signIn" : "signUp")}
+            className="font-semibold text-accent-fg hover:text-fg"
+          >
+            {isSignUp ? t.auth.signIn : t.auth.signUp}
+          </button>
+        </p>
+      )}
     </div>
   );
 }

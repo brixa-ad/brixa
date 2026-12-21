@@ -23,6 +23,7 @@ import { addDays, sofiaToday, TIME_ZONE } from "@/lib/dates";
 import { getCalendarEntries, monthRange } from "@/lib/calendar";
 import { formatDayMonth, formatPrice } from "@/lib/format";
 import { fmt, locale } from "@/lib/i18n/dictionaries";
+import { PERSONAL } from "@/lib/personal";
 import { GroupGoalsCard } from "@/components/home/GroupGoalsCard";
 import { getI18n } from "@/lib/i18n/server";
 import { getMyPeople } from "@/lib/lookups";
@@ -133,7 +134,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // the trial's days, on Home (the last five show on every page)
   const sub = session.subscription;
   const trialLine =
-    session.isOwner && sub.status === "trial" && sub.daysLeft !== null && sub.daysLeft > 5 ? <TrialBanner status="trial" daysLeft={sub.daysLeft} t={t} /> : null;
+    !PERSONAL && session.isOwner && sub.status === "trial" && sub.daysLeft !== null && sub.daysLeft > 5 ? <TrialBanner status="trial" daysLeft={sub.daysLeft} t={t} /> : null;
   const heading = "mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-subtle";
 
   return (

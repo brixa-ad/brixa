@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/form";
+import { PERSONAL } from "@/lib/personal";
 import type { SaleDoc, SaleOffice } from "@/lib/sale-docs";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -23,9 +24,9 @@ export default async function SaleDocsAdminPage() {
     <div className="space-y-6">
       <PageHeader
         title="Документи за продажба — данни"
-        subtitle="Таксите, сроковете и адресите, които виждат всички агенции в „Документи за продажба“."
-        backHref="/admin"
-        backLabel="Агенции"
+        subtitle={`Таксите, сроковете и адресите, които ${PERSONAL ? "излизат" : "виждат всички агенции"} в „Документи за продажба“.`}
+        backHref={PERSONAL ? "/sale-documents" : "/admin"}
+        backLabel={PERSONAL ? "Документи за продажба" : "Агенции"}
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card title="Документи">

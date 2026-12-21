@@ -23,8 +23,8 @@ export async function createLeadForm(input: {
   ) {
     return { ok: false };
   }
-  // a broker's folder is their own
-  const brokerId = session.isManager ? input.brokerId : session.userId;
+  // a broker's folder is their own (working alone, every folder is)
+  const brokerId = session.isManager && !session.solo ? input.brokerId : session.userId;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("lead_forms")

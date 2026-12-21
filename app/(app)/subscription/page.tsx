@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { SubscriptionView } from "@/components/subscription/SubscriptionView";
 import { getI18n } from "@/lib/i18n/server";
+import { PERSONAL } from "@/lib/personal";
 import { getSession } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** The agency's trial or package, the packages, and BRIXA's contacts. */
 export default async function SubscriptionPage({ searchParams }: PageProps<"/subscription">) {
+  if (PERSONAL) redirect("/settings");
   const [session, { t, lang }, query] = await Promise.all([getSession(), getI18n(), searchParams]);
   if (!session) return null;
   return (

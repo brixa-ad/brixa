@@ -153,7 +153,7 @@ export default async function SharedListingPage({ params }: PageProps<"/p/[token
           />
         )}
 
-        {agency && (
+        {agency && agency.name !== broker?.name && (
           <AgencyPanel
             name={agency.name}
             logoUrl={agency.logoUrl}
@@ -169,7 +169,7 @@ export default async function SharedListingPage({ params }: PageProps<"/p/[token
         {broker && (
           <ContactBar
             person={{ name: broker.name, avatarUrl: broker.avatarUrl }}
-            sub={broker.job_title ?? agency?.name ?? null}
+            sub={broker.job_title ?? (agency && agency.name !== broker.name ? agency.name : null)}
             phone={brokerPhone}
             t={t}
           />

@@ -29,7 +29,8 @@ export default async function DealsPage({ searchParams }: PageProps<"/deals">) {
   const supabase = await createClient();
   const { t, lang } = await getI18n();
 
-  const tabs = TABS.filter((tab) => tab !== "confirm" || session.isManager);
+  // working alone nothing waits for a confirmation
+  const tabs = TABS.filter((tab) => tab !== "confirm" || (session.isManager && !session.solo));
   const tab: Tab = tabs.includes(params.tab as Tab) ? (params.tab as Tab) : "open";
 
   // Managers see everyone's (or one colleague's); brokers see their own.

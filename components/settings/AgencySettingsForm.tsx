@@ -14,10 +14,13 @@ export function AgencySettingsForm({
   organizationId,
   initial,
   logoUrl,
+  solo = false,
 }: {
   organizationId: string;
   initial: AgencyInput;
   logoUrl: string | null;
+  /** working alone: nothing about agencies and rankings */
+  solo?: boolean;
 }) {
   const { t } = useI18n();
   const [values, setValues] = useState({
@@ -99,13 +102,15 @@ export function AgencySettingsForm({
 
       {/* who the agency is */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block text-xs font-medium text-muted sm:col-span-2">
-          {t.agency.kind}
-          <select value={values.kind} onChange={(e) => set("kind", e.target.value)} className={`${inputClass} mt-1`}>
-            <option value="agency">{t.auth.accountAgency}</option>
-            <option value="solo">{t.auth.accountSolo}</option>
-          </select>
-        </label>
+        {!solo && (
+          <label className="block text-xs font-medium text-muted sm:col-span-2">
+            {t.agency.kind}
+            <select value={values.kind} onChange={(e) => set("kind", e.target.value)} className={`${inputClass} mt-1`}>
+              <option value="agency">{t.auth.accountAgency}</option>
+              <option value="solo">{t.auth.accountSolo}</option>
+            </select>
+          </label>
+        )}
         {field("legalName", t.auth.legalName, { maxLength: 200 })}
         {field("eik", t.auth.eik, { inputMode: "numeric", maxLength: 15 })}
       </div>
@@ -148,7 +153,7 @@ export function AgencySettingsForm({
       </div>
 
       {/* ranking points */}
-      <div>
+      <div className={solo ? "hidden" : undefined}>
         <p className="mb-2 text-sm font-semibold">{t.agency.points}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {POINT_KEYS.map((key) => (

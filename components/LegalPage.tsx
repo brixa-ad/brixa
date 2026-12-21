@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LEGAL, LEGAL_ORDER, LEGAL_PATH, fillLegal, legalDate, LEGAL_UPDATED, providerLine, providerRows, type LegalBlock, type LegalKind } from "@/lib/legal";
+import { PERSONAL } from "@/lib/personal";
 import { anonymous } from "@/lib/share";
 import { getTheme } from "@/lib/theme-server";
 
@@ -48,7 +49,7 @@ export function LegalBlocks({ blocks, fill, provider }: { blocks: LegalBlock[]; 
 export function LegalNav({ current }: { current?: LegalKind }) {
   return (
     <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-      {LEGAL_ORDER.map((kind) => (
+      {LEGAL_ORDER.filter((kind) => !PERSONAL || (kind !== "terms" && kind !== "dpa")).map((kind) => (
         <Link key={kind} href={LEGAL_PATH[kind]} aria-current={kind === current ? "page" : undefined} className={kind === current ? "font-medium text-fg" : "hover:text-fg"}>
           {LEGAL[kind].short}
         </Link>
@@ -68,7 +69,7 @@ export async function LegalPage({ kind }: { kind: LegalKind }) {
     <div className="min-h-screen">
       <header className="border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
-          <Link href="/welcome" aria-label="BRIXA">
+          <Link href={PERSONAL ? "/" : "/welcome"} aria-label="BRIXA">
             <Logo />
           </Link>
           <ThemeToggle initialTheme={theme} />

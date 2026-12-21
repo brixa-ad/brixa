@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Inbox, Phone, Plus } from "lucide-react";
 import { ClassBadge } from "@/components/client/ClassBadge";
 import { AssignSelect, ClaimButton } from "@/components/followup/FollowUpControls";
@@ -32,6 +33,8 @@ type FreeContact = {
 /** Clients without a broker: anyone in the agency can take one; managers can hand them out. */
 export default async function ContactsPage() {
   const session = (await getSession())!;
+  // working alone every contact is theirs
+  if (session.solo) redirect("/clients");
   const supabase = await createClient();
   const [{ t, lang }, { data }, members] = await Promise.all([
     getI18n(),

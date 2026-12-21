@@ -130,7 +130,7 @@ export default async function ColdContactsPage({ searchParams }: PageProps<"/col
         actions={
           <NewLeadFormButton
             members={members.map((m) => ({ id: m.profile_id, name: m.full_name || m.email }))}
-            isManager={session.isManager}
+            isManager={session.isManager && !session.solo}
             selfId={session.userId}
             baseUrl={baseUrl}
           />
@@ -184,7 +184,7 @@ export default async function ColdContactsPage({ searchParams }: PageProps<"/col
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
                     {formName.get(lead.lead_form_id) ?? "—"} · {fmt(t.leads.answered, { when: ago(answered?.received_at ?? lead.created_at, lang) })}
-                    {session.isManager && broker && ` · ${personName(broker)}`}
+                    {session.isManager && !session.solo && broker && ` · ${personName(broker)}`}
                   </p>
                   {lines.length > 0 && (
                     <ul className="mt-1 space-y-0.5 text-xs text-fg-2">
@@ -239,7 +239,7 @@ export default async function ColdContactsPage({ searchParams }: PageProps<"/col
                           {form.source === "facebook" || form.source === "instagram" ? t.leads.waitingLead : t.leads.waiting}
                         </span>
                       )}
-                      <span>· {broker ? personName(broker) : t.leads.noBroker}</span>
+                      {!session.solo && <span>· {broker ? personName(broker) : t.leads.noBroker}</span>}
                       <span>· {fmt(t.leads.count, { n: counts.get(form.id) ?? 0 })}</span>
                       {form.last_response_at && <span>· {fmt(t.leads.lastResponse, { when: ago(form.last_response_at, lang) })}</span>}
                     </p>

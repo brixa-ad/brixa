@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidEmail } from "@/lib/validation";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { PERSONAL } from "@/lib/personal";
 
 export type AuthState = {
   error?: "invalidCredentials" | "genericError" | "invalidEmail" | "passwordHint" | "invalidEik" | "agencyRequired" | "termsRequired";
@@ -16,6 +17,7 @@ export type AuthState = {
  * on their own. Someone with a pending invitation joins the inviting agency either way.
  */
 export async function signUp(_: AuthState, formData: FormData): Promise<AuthState> {
+  if (PERSONAL) return { error: "genericError" };
   const text = (key: string, max: number) => String(formData.get(key) ?? "").trim().slice(0, max);
   const email = text("email", 200);
   const password = String(formData.get("password") ?? "");

@@ -4,6 +4,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { Logo } from "@/components/Logo";
 import { StopPushAfterSignOut } from "@/components/push/ServiceWorker";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PERSONAL } from "@/lib/personal";
 import { getTheme } from "@/lib/theme-server";
 import { LoginForm } from "./LoginForm";
 
@@ -15,13 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const [{ error, notice, signup, invite }, theme] = await Promise.all([searchParams, getTheme()]);
   // an invitation link: the email it was sent to (sign-up, straight into the agency)
-  const invited = typeof invite === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite) ? invite.slice(0, 200) : null;
+  const invited = !PERSONAL && typeof invite === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite) ? invite.slice(0, 200) : null;
 
   return (
     <main className="flex min-h-screen flex-col">
       <StopPushAfterSignOut />
       <div className="flex items-center justify-between px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-8">
-        <a href="/welcome" aria-label="BRIXA">
+        <a href={PERSONAL ? "/login" : "/welcome"} aria-label="BRIXA">
           <Logo />
         </a>
         <div className="flex items-center gap-2">
@@ -35,7 +36,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           signInError={error === "invalidCredentials" || error === "genericError" ? error : null}
           callbackFailed={error === "callback"}
           emailConfirmed={notice === "confirmed"}
-          startOnSignUp={signup === "1" || Boolean(invited)}
+          canSignUp={!PERSONAL}
+          startOnSignUp={!PERSONAL && (signup === "1" || Boolean(invited))}
           invitedEmail={invited}
         />
       </div>

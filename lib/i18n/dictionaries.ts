@@ -1,3 +1,6 @@
+import { PERSONAL } from "../personal";
+import { withPersonalTexts } from "./personal";
+
 export const LANGS = ["bg", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "bg";
@@ -7407,7 +7410,7 @@ const en: Dictionary = {
   },
 };
 
-export const dictionaries: Record<Lang, Dictionary> = { bg, en };
+export const dictionaries: Record<Lang, Dictionary> = PERSONAL ? withPersonalTexts({ bg, en }) : { bg, en };
 
 export function isLang(value: unknown): value is Lang {
   return value === "bg" || value === "en";

@@ -20,6 +20,7 @@ import { LEGAL_VERSION, legalDate } from "@/lib/legal";
 import { TermsBanner } from "@/components/legal/TermsBanner";
 import { PaymentFailedBanner, TrialBanner } from "@/components/subscription/TrialBanner";
 import { ChatButton } from "@/components/chat/ChatButton";
+import { PERSONAL } from "@/lib/personal";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getTheme } from "@/lib/theme-server";
@@ -45,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const locked = sub.status === "expired" && !session.platformAdmin;
   // the owner sees the days left of the trial, and the last week of a paid time
   const daysLeft =
-    session.isOwner && (sub.status === "trial" || (sub.status === "active" && !sub.autoRenew && (sub.daysLeft ?? 99) <= 7)) ? sub.daysLeft : null;
+    !PERSONAL && session.isOwner && (sub.status === "trial" || (sub.status === "active" && !sub.autoRenew && (sub.daysLeft ?? 99) <= 7)) ? sub.daysLeft : null;
   const brixOn = Boolean(process.env.ANTHROPIC_API_KEY);
   // the eight sections (and their pages) this person may open
   const menu = menuFor(session.isManager, brixOn, session.solo);
@@ -56,7 +57,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq("recipient_id", session.userId)
     .neq("type", "chat_message")
     .is("read_at", null);
-  const { data: chatUnread } = await supabase.rpc("chat_unread");
+  const { data: chatUnread } = session.solo ? { data: 0 } : await supabase.rpc("chat_unread");
+  // under the name: the agency and the role; working alone the agency is their own name
+  const place = session.solo ? t.auth.accountSolo : `${session.organizationName} · ${t.roles[session.role]}`;
 
   return (
     <div className="min-h-screen">
@@ -65,10 +68,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SideMenu
             sections={menu}
             name={displayName}
-            subtitle={`${session.organizationName} · ${t.roles[session.role]}`}
+            subtitle={place}
             avatarPath={session.avatarPath}
             unread={unread ?? 0}
-            platformAdmin={session.platformAdmin}
+            platformAdmin={session.platformAdmin && !PERSONAL}
           />
           <Link href="/" className="shrink-0">
             <Logo />
@@ -80,7 +83,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <ChatButton initial={typeof chatUnread === "number" ? chatUnread : 0} />
+            {!session.solo && <ChatButton initial={typeof chatUnread === "number" ? chatUnread : 0} />}
             <Link
               href="/notifications"
               title={t.nav.notifications}
@@ -108,9 +111,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Avatar path={session.avatarPath} name={displayName} size="sm" />
               <div className="hidden leading-tight md:block">
                 <p className="max-w-40 truncate text-sm font-medium">{displayName}</p>
-                <p className="max-w-48 truncate text-xs text-muted">
-                  {session.organizationName} · {t.roles[session.role]}
-                </p>
+                <p className="max-w-48 truncate text-xs text-muted">{place}</p>
               </div>
             </Link>
 
@@ -135,13 +136,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <TrialBanner status={sub.status} daysLeft={daysLeft} t={t} />
           </div>
         )}
-        {session.isOwner && sub.failing && sub.status !== "comped" && (
+        {!PERSONAL && session.isOwner && sub.failing && sub.status !== "comped" && (
           <div className="mb-5">
             <PaymentFailedBanner t={t} />
           </div>
         )}
         {/* the terms changed: the owner accepts them for the agency */}
-        {session.isOwner && session.termsVersion !== LEGAL_VERSION && (
+        {!PERSONAL && session.isOwner && session.termsVersion !== LEGAL_VERSION && (
           <div className="mb-5">
             <TermsBanner date={legalDate(LEGAL_VERSION)} />
           </div>

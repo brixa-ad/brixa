@@ -29,7 +29,8 @@ export async function renderCertificatePdf(
   return renderPdf(
     CertificatePdf({
       docTitle: fmt(P.file, { name: certificate.holder_name }),
-      agency: { name: certificate.agency_name || agency.name, logo },
+      // working alone the agency is the holder: BRIXA's name instead of theirs twice
+      agency: { name: certificate.agency_name === certificate.holder_name ? "BRIXA" : certificate.agency_name || agency.name, logo },
       holder: certificate.holder_name,
       qr,
       texts: {

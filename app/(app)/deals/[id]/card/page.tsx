@@ -70,7 +70,7 @@ export default async function AnniversaryCardPage({ params }: PageProps<"/deals/
     value: growth !== null && row.market ? fmt(t.anniversary.value, { value: formatPrice(Number(row.market.value), "EUR", lang) ?? "" }) : null,
     thanks: t.anniversary.thanks,
     broker: broker?.name ?? "",
-    brokerLine: [broker?.phone, row.agency?.name].filter(Boolean).join(" · "),
+    brokerLine: [broker?.phone, row.agency?.name !== broker?.name && row.agency?.name].filter(Boolean).join(" · "),
     avatarUrl: avatarUrl(broker?.avatar_path),
   };
   const message = fmt(t.anniversary.message, {

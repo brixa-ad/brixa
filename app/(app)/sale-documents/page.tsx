@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Banknote, Building2, Clock, FileCheck2, Globe, Landmark, MapPin, Phone, Scale, ShieldCheck, UserRound } from "lucide-react";
+import Link from "next/link";
+import { Banknote, Building2, Clock, FileCheck2, Globe, Landmark, MapPin, Pencil, Phone, Scale, ShieldCheck, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { MessageSender } from "@/components/program/MessageSender";
 import { SaleDocsFilters } from "@/components/saledocs/SaleDocsFilters";
-import { Card } from "@/components/ui/form";
+import { Card, buttonClass } from "@/components/ui/form";
 import { getAgency } from "@/lib/agency";
 import { formatDate } from "@/lib/format";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { getI18n } from "@/lib/i18n/server";
+import { PERSONAL } from "@/lib/personal";
 import { SALE_ISSUERS, docsFor, isOfficeKind, isSaleCase, mapHref, type SaleDoc, type SaleIssuer, type SaleOffice } from "@/lib/sale-docs";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -68,7 +70,19 @@ export default async function SaleDocumentsPage({ searchParams }: PageProps<"/sa
 
   return (
     <>
-      <PageHeader title={t.saleDocs.title} subtitle={t.saleDocs.subtitle} />
+      <PageHeader
+        title={t.saleDocs.title}
+        subtitle={t.saleDocs.subtitle}
+        actions={
+          PERSONAL &&
+          session.platformAdmin && (
+            <Link href="/admin/documents" className={buttonClass.secondary}>
+              <Pencil className="size-4" />
+              {t.common.edit}
+            </Link>
+          )
+        }
+      />
 
       <Card>
         <SaleDocsFilters cities={cities} city={city} cases={cases} />

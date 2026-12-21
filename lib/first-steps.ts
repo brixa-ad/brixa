@@ -1,4 +1,5 @@
 import "server-only";
+import { PERSONAL } from "./personal";
 import type { SessionContext } from "./session";
 import { createClient } from "./supabase/server";
 
@@ -39,6 +40,6 @@ export async function getFirstSteps(session: SessionContext, hasLogo: boolean): 
   return {
     steps: session.kind === "solo" ? steps.filter((s) => s.key !== "offices" && s.key !== "invite") : steps,
     // nothing of its own yet: look around with made-up data first
-    sampleOffer: !session.sampleSince && properties === 0 && clients === 0,
+    sampleOffer: !PERSONAL && !session.sampleSince && properties === 0 && clients === 0,
   };
 }

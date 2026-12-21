@@ -138,7 +138,7 @@ export const DEFAULT_BOTTOM_NAV: MenuKey[] = ["home", "day", "clients", "propert
 
 /**
  * Pages this person may open: goals, the agency's statistics and the academy's team and questions are the managers'; Brix only once
- * the AI is connected; working alone there's no team and no free contacts.
+ * the AI is connected; working alone there's no team, no chat and no free contacts.
  */
 export function navKeysFor(isManager: boolean, brix = false, solo = false): NavKey[] {
   return NAV_KEYS.filter(
@@ -146,8 +146,8 @@ export function navKeysFor(isManager: boolean, brix = false, solo = false): NavK
       ((key !== "goals" && key !== "stats" && key !== "teamReport" && key !== "academyTeam" && key !== "academyQuestions") || isManager) &&
       // Brix and what Brix does online: once the AI is connected
       ((key !== "brix" && key !== "marketScout") || brix) &&
-      // working alone: no team (own targets are set in My plan), no team report, no free contacts, no colleagues
-      !(solo && (key === "team" || key === "goals" || key === "teamReport" || key === "academyTeam" || key === "contacts" || key === "colleaguesProperties"))
+      // working alone: no team (own targets are set in My plan), no chat, no team report, no free contacts, no colleagues
+      !(solo && (key === "team" || key === "chat" || key === "goals" || key === "teamReport" || key === "academyTeam" || key === "contacts" || key === "colleaguesProperties"))
   );
 }
 
