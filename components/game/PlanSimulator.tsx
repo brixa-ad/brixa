@@ -19,13 +19,15 @@ type Inputs = {
   commissions: number;
   /** the agency's usual commission for a sale, % */
   salePercent: number;
+  /** my hot and warm clients now */
+  activeClients: number;
   rates: Record<keyof PlanRates, { value: number; source: RateSource }>;
   workDaysLeft: number;
   yearWorkDays: number;
 };
 
-const STEP: Record<keyof PlanRates, number> = { avgCommission: 100, viewingsPerDeal: 0.5, callsPerViewing: 0.5, listingsPerDeal: 0.1 };
-const RATE_KEYS: (keyof PlanRates)[] = ["avgCommission", "viewingsPerDeal", "callsPerViewing", "listingsPerDeal"];
+const STEP: Record<keyof PlanRates, number> = { avgCommission: 100, viewingsPerDeal: 0.5, callsPerViewing: 1, listingsPerDeal: 0.1, monthsToClose: 0.5, clientLoss: 5 };
+const RATE_KEYS: (keyof PlanRates)[] = ["avgCommission", "viewingsPerDeal", "callsPerViewing", "monthsToClose", "clientLoss", "listingsPerDeal"];
 
 /**
  * The business plan as a simulator: what the broker wants to earn a year (their own share of the commissions)
@@ -65,8 +67,10 @@ export function PlanSimulator({ inputs }: { inputs: Inputs }) {
     viewingsPerDeal: t.game.rateViewingsPerDeal,
     callsPerViewing: t.game.rateCallsPerViewing,
     listingsPerDeal: t.game.rateListingsPerDeal,
+    monthsToClose: t.game.rateMonthsToClose,
+    clientLoss: t.game.rateClientLoss,
   };
-  const rateText = (k: keyof PlanRates, v: number) => (k === "avgCommission" ? euro(v) : (formatNumber(v, lang, 1) ?? "0"));
+  const rateText = (k: keyof PlanRates, v: number) => (k === "avgCommission" ? euro(v) : k === "clientLoss" ? `${num(v)}%` : num(v, 1));
 
   function save() {
     if (!shareOk) return;
@@ -77,13 +81,14 @@ export function PlanSimulator({ inputs }: { inputs: Inputs }) {
     });
   }
 
-  // the funnel, widest first: calls → viewings → deals → the money; the pace in big, the year's total under the name
+  // the funnel, widest first: calls → viewings → clients in work → deals → the money; the pace in big, the year's total under the name
   const funnel = plan
     ? [
-        { label: t.game.needCalls, value: num(plan.perDay.calls), unit: t.game.unitDay, year: num(plan.calls) },
-        { label: t.game.needViewings, value: num(plan.perWeek.viewings), unit: t.game.unitWeek, year: num(plan.viewings) },
-        { label: t.game.needDeals, value: num(plan.perMonth.deals, 1), unit: t.game.unitMonth, year: num(plan.deals) },
-        { label: t.game.needIncome, value: euro(plan.perMonth.income), unit: t.game.unitMonth, year: null },
+        { label: t.game.needCalls, value: num(plan.perDay.calls), unit: t.game.unitDay, hint: fmt(t.game.perYear, { n: num(plan.calls) }) },
+        { label: t.game.needViewings, value: num(plan.perDay.viewings, 1), unit: t.game.unitDay, hint: fmt(t.game.perWeekYear, { week: num(plan.perWeek.viewings), n: num(plan.viewings) }) },
+        { label: t.game.needClients, value: num(plan.clients), unit: t.game.unitAlways, hint: t.game.clientsKind },
+        { label: t.game.needDeals, value: num(plan.perMonth.deals, 1), unit: t.game.unitMonth, hint: fmt(t.game.perYear, { n: num(plan.deals) }) },
+        { label: t.game.needIncome, value: euro(plan.perMonth.income), unit: t.game.unitMonth, hint: null },
       ]
     : [];
 
@@ -207,11 +212,11 @@ export function PlanSimulator({ inputs }: { inputs: Inputs }) {
                 <li key={step.label} className="flex justify-center">
                   <div
                     className="flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-accent/20 to-brand-cyan/20 px-4 py-2.5 ring-1 ring-accent/25"
-                    style={{ width: `${100 - i * 12}%` }}
+                    style={{ width: `${100 - i * 9}%` }}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{step.label}</span>
-                      {step.year !== null && <span className="block truncate text-[11px] text-muted">{fmt(t.game.perYear, { n: step.year })}</span>}
+                      <span className="block text-sm font-semibold leading-tight">{step.label}</span>
+                      {step.hint !== null && <span className="block text-[11px] leading-snug text-muted">{step.hint}</span>}
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-lg font-bold leading-tight tabular-nums">{step.value}</span>
@@ -221,15 +226,23 @@ export function PlanSimulator({ inputs }: { inputs: Inputs }) {
                 </li>
               ))}
             </ol>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-raised/60 px-4 py-2.5">
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold">{t.game.needListings}</span>
-                <span className="block text-[11px] text-muted">{fmt(t.game.perYear, { n: num(plan.listings) })}</span>
+            <p className={`mt-3 rounded-xl px-4 py-2.5 text-sm ${inputs.activeClients >= plan.clients ? "bg-success/10 text-success" : "bg-warning/10 text-fg-2"}`}>
+              {fmt(t.game.clientsNow, { n: num(inputs.activeClients) })}{" "}
+              <span className="font-semibold">
+                {inputs.activeClients >= plan.clients ? t.game.clientsEnough : fmt(t.game.clientsMissing, { n: num(plan.clients - inputs.activeClients), need: num(plan.clients) })}
               </span>
-              <span className="shrink-0 text-right">
-                <span className="block text-lg font-bold leading-tight tabular-nums">{num(plan.perMonth.listings, 1)}</span>
-                <span className="block text-[11px] text-muted">{t.game.unitMonth}</span>
-              </span>
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {[
+                { label: t.game.needNewClients, value: plan.perMonth.newClients },
+                { label: t.game.needListings, value: plan.perMonth.listings },
+              ].map((x) => (
+                <div key={x.label} className="rounded-xl bg-raised/60 px-4 py-2.5">
+                  <span className="block text-sm font-semibold">{x.label}</span>
+                  <span className="mt-0.5 block text-lg font-bold leading-tight tabular-nums">{num(x.value, 1)}</span>
+                  <span className="block text-[11px] text-muted">{t.game.unitMonth}</span>
+                </div>
+              ))}
             </div>
 
             <div className="mt-5 border-t border-line-soft pt-4 text-sm text-fg-2">
@@ -239,6 +252,18 @@ export function PlanSimulator({ inputs }: { inputs: Inputs }) {
                 <li>
                   {fmt(t.game.howDeals, { goal: euro(goal ?? 0), mine: euro(plan.perDeal), deals: num(plan.deals), month: num(plan.perMonth.deals, 1) })}
                 </li>
+                <li>
+                  {fmt(t.game.howClients, {
+                    deals: num(plan.perMonth.deals, 1),
+                    months: num(rates.monthsToClose, 1),
+                    loss: num(rates.clientLoss),
+                    n: num(plan.clients),
+                  })}
+                </li>
+                <li>
+                  {fmt(t.game.howViewings, { deals: num(plan.deals), rate: num(rates.viewingsPerDeal, 1), year: num(plan.viewings), n: num(plan.perDay.viewings, 1) })}
+                </li>
+                <li>{fmt(t.game.howCalls, { viewings: num(plan.viewings), rate: num(rates.callsPerViewing, 1), year: num(plan.calls), n: num(plan.perDay.calls) })}</li>
                 {inputs.salePercent > 0 && (
                   <li>
                     {fmt(t.game.howSales, {

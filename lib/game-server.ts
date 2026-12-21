@@ -8,6 +8,7 @@ import {
   badgeCount,
   clampRate,
   levelFor,
+  loggedRate,
   planNumbers,
   streaks,
   type BadgeStats,
@@ -159,8 +160,10 @@ export async function getPlanInputs(session: SessionContext, today: string) {
 
   // the broker's own numbers when there are enough of them, else the agency's, else a sensible start
   const pick = (key: keyof PlanRates, ownValue: number | null, teamValue: number | null): Rate => {
-    if (ownValue !== null && Number.isFinite(ownValue) && ownValue > 0) return { value: clampRate(key, ownValue), source: "own" };
-    if (teamValue !== null && Number.isFinite(teamValue) && teamValue > 0) return { value: clampRate(key, teamValue), source: "agency" };
+    const mine = loggedRate(key, ownValue);
+    if (mine !== null) return { value: clampRate(key, mine), source: "own" };
+    const everyone = loggedRate(key, teamValue);
+    if (everyone !== null) return { value: clampRate(key, everyone), source: "agency" };
     return { value: DEFAULT_RATES[key], source: "default" };
   };
   const rates = {
@@ -168,6 +171,8 @@ export async function getPlanInputs(session: SessionContext, today: string) {
     viewingsPerDeal: pick("viewingsPerDeal", own.deals >= 2 ? own.viewings / own.deals : null, team.deals >= 3 ? team.viewings / team.deals : null),
     callsPerViewing: pick("callsPerViewing", own.viewings >= 5 ? own.calls / own.viewings : null, team.viewings >= 10 ? team.calls / team.viewings : null),
     listingsPerDeal: pick("listingsPerDeal", own.deals >= 2 ? own.listings / own.deals : null, team.deals >= 3 ? team.listings / team.deals : null),
+    monthsToClose: pick("monthsToClose", null, null),
+    clientLoss: pick("clientLoss", null, null),
   };
 
   const managerTarget = Number(goals.data?.yearly_target ?? 0);
@@ -207,7 +212,23 @@ export const rateValues = (inputs: PlanInputs): PlanRates => ({
   viewingsPerDeal: inputs.rates.viewingsPerDeal.value,
   callsPerViewing: inputs.rates.callsPerViewing.value,
   listingsPerDeal: inputs.rates.listingsPerDeal.value,
+  monthsToClose: inputs.rates.monthsToClose.value,
+  clientLoss: inputs.rates.clientLoss.value,
 });
+
+/** My clients in work now: hot and warm (they buy or sell within three months), not at a deal or lost. */
+export async function getActiveClients(session: SessionContext) {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("clients")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", session.organizationId)
+    .eq("responsible_broker_id", session.userId)
+    .in("client_class", ["A", "B"])
+    .not("stage", "in", "(deal,lost)");
+  if (error) console.error("Counting my active clients failed:", error.message);
+  return count ?? 0;
+}
 
 /**
  * What today and this week ask for: the manager's goals when set, otherwise the plan's numbers,

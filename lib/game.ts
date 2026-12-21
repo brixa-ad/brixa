@@ -104,18 +104,35 @@ export type PlanRates = {
   viewingsPerDeal: number;
   callsPerViewing: number;
   listingsPerDeal: number;
+  /** from the first contact to the deal: a buyer finds a home, a well-priced home finds its buyer */
+  monthsToClose: number;
+  /** of every hundred clients, how many give up or go to another broker */
+  clientLoss: number;
 };
 
-/** To start with: 3% of a home for 150 000 €. */
-export const DEFAULT_RATES: PlanRates = { avgCommission: 4500, viewingsPerDeal: 10, callsPerViewing: 8, listingsPerDeal: 2 };
+/**
+ * To start with, from the owner's practice: 3% of a home for 150 000 €; about 50 calls for a viewing and at least
+ * 10 viewings for a deal; three months to a deal, one client in ten lost. Half the deals are with the seller,
+ * so 0.6 new listings a deal (one in ten of them lost too).
+ */
+export const DEFAULT_RATES: PlanRates = { avgCommission: 4500, viewingsPerDeal: 10, callsPerViewing: 50, listingsPerDeal: 0.6, monthsToClose: 3, clientLoss: 10 };
 
 /** Sensible bounds, so thin data can't produce nonsense. */
 export const RATE_LIMITS: Record<keyof PlanRates, [number, number]> = {
   avgCommission: [100, 100_000],
   viewingsPerDeal: [1, 50],
-  callsPerViewing: [1, 40],
+  callsPerViewing: [1, 150],
   listingsPerDeal: [0.2, 10],
+  monthsToClose: [1, 12],
+  clientLoss: [0, 60],
 };
+
+/** Fewer than this and the calls or the viewings just weren't written down in BRIXA. */
+const LEAST_LOGGED: Partial<Record<keyof PlanRates, number>> = { viewingsPerDeal: 3, callsPerViewing: 10 };
+
+/** A rate from what's written in BRIXA, or null when there's none or too little is written to believe it. */
+export const loggedRate = (key: keyof PlanRates, value: number | null) =>
+  value !== null && Number.isFinite(value) && value > 0 && value >= (LEAST_LOGGED[key] ?? 0) ? value : null;
 
 export const clampRate = (key: keyof PlanRates, value: number) =>
   Math.min(RATE_LIMITS[key][1], Math.max(RATE_LIMITS[key][0], value));
@@ -128,9 +145,15 @@ export const clampRate = (key: keyof PlanRates, value: number) =>
 export function planNumbers(goal: number, rates: PlanRates, share: number, yearWorkDays: number) {
   const perDeal = (rates.avgCommission * Math.min(100, Math.max(1, share))) / 100;
   const deals = Math.ceil(goal / perDeal);
-  const viewings = Math.ceil(deals * rates.viewingsPerDeal);
-  const calls = Math.ceil(viewings * rates.callsPerViewing);
-  const listings = Math.ceil(deals * rates.listingsPerDeal);
+  // up to the next whole one (without the computer's 18.000000000000004)
+  const up = (n: number) => Math.max(0, Math.ceil(n - 1e-9));
+  const viewings = up(deals * rates.viewingsPerDeal);
+  const calls = up(viewings * rates.callsPerViewing);
+  const listings = up(deals * rates.listingsPerDeal);
+  // clients in work at any time = deals a month × months to a deal, and more for those who drop out
+  const kept = 1 - Math.min(90, Math.max(0, rates.clientLoss)) / 100;
+  const newClients = deals / 12 / kept;
+  const clients = up(newClients * rates.monthsToClose);
   const days = Math.max(1, yearWorkDays);
   const weeks = days / 5;
   // to the nearest whole one: 6.02 viewings a week are 6, not 7
@@ -142,9 +165,11 @@ export function planNumbers(goal: number, rates: PlanRates, share: number, yearW
     viewings,
     calls,
     listings,
-    perDay: { calls: pace(calls / days) },
+    /** buyers and sellers in work at any time */
+    clients,
+    perDay: { calls: pace(calls / days), viewings: viewings / days },
     perWeek: { viewings: pace(viewings / weeks), listings: pace(listings / weeks) },
-    perMonth: { income: goal / 12, deals: deals / 12, listings: listings / 12 },
+    perMonth: { income: goal / 12, deals: deals / 12, listings: listings / 12, newClients },
   };
 }
 
