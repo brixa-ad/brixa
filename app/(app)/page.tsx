@@ -57,7 +57,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     session.isManager ? getTeamDay(session.organizationId, today) : Promise.resolve(null),
     session.isManager ? getMyPeople(supabase) : Promise.resolve([]),
     getMyNumbers(session, today),
-    getLeaderboards(session.organizationId),
+    // the ranking and the levels are for an agency; working alone, Home is only the work
+    PERSONAL ? null : getLeaderboards(session.organizationId),
     session.isManager
       ? supabase
           .from("deals")
@@ -249,10 +250,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             {fmt(t.home.hello, { name: firstName })} <span aria-hidden>👋</span>
           </h1>
         </div>
-        <NewContact quick />
+        <div className="hidden min-w-0 lg:block">
+          <NewContact quick />
+        </div>
       </header>
 
-      {!showDay && <GameIntro userId={session.userId} level={me?.level.index ?? 0} />}
+      {!PERSONAL && !showDay && <GameIntro userId={session.userId} level={me?.level.index ?? 0} />}
 
       {/*
         On a computer: three narrow columns, each card as wide as it needs (two on a small screen). On the phone the
@@ -261,22 +264,26 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:grid-cols-3">
         {/* what to do now */}
         <div className={column}>
+          {/* somebody new on the phone (on a computer the button is beside the greeting) */}
+          <div className="order-3 lg:hidden">
+            <NewContact quick />
+          </div>
           {/* the calls: one tap after each, always at hand */}
-          <div className={`order-3 ${tight}`}>
+          <div className={`order-4 ${tight}`}>
             <Card className="p-4! sm:max-lg:p-5!">
               <CallCounter label={t.game.callsToday} note={callRow.note} done={callRow.done} target={callRow.target} quick={missionData.calls.quick} />
             </Card>
           </div>
-          <div className="order-4 empty:hidden">
+          <div className="order-6 empty:hidden">
             <PushBanner />
           </div>
           {brixReady && (
-            <div className={`order-5 lg:order-7 ${tight}`}>
+            <div className={`order-2 lg:order-7 ${tight}`}>
               <TellBrix />
             </div>
           )}
           {/* today */}
-          <div className="order-6">
+          <div className="order-5">
             <Card className="p-0! sm:p-0!">
               <header className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6 lg:px-4 lg:pt-4">
                 <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -354,48 +361,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </footer>
             </Card>
           </div>
-          {/* what's coming on the deals */}
-          <div className={`order-14 ${tight}`}>
-            <Card
-              title={
-                <span className="flex items-center gap-2">
-                  <CalendarClock className="size-4 text-brand-cyan" />
-                  {t.home.upcomingDeals}
-                </span>
-              }
-            >
-              {upcoming.length === 0 ? (
-                <p className="text-sm text-muted">{t.home.upcomingNone}</p>
-              ) : (
-                <ul className="-mx-2 space-y-0.5">
-                  {upcoming.slice(0, 8).map((step) => {
-                    const soon = step.day === today ? t.home.todayLabel : step.day === addDays(today, 1) ? t.home.tomorrowLabel : null;
-                    const stages = step.kind === "rent" ? t.options.dealStageRent : t.options.dealStage;
-                    return (
-                      <li key={`${step.dealId}-${step.stage}`}>
-                        <Link href={`/deals/${step.dealId}`} className="flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-raised">
-                          <span className={`w-16 shrink-0 text-center text-xs font-bold ${soon ? "text-warning" : "text-muted"}`}>
-                            {soon ?? formatDayMonth(step.day, lang)}
-                            {step.time && <span className="block font-medium text-fg-2">{step.time}</span>}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{stages[step.stage]}</span>
-                            <span className="block truncate text-xs text-muted">
-                              {step.title}
-                              {step.brokerName ? ` · ${step.brokerName}` : ""}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Card>
-          </div>
         </div>
 
-        {/* whom to call, and the month */}
+        {/* whom to call, and today's targets */}
         <div className={column}>
           {/* 🔥 the clients to call first */}
           <div className={`order-8 ${tight}`}>
@@ -473,8 +441,18 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </div>
             </Card>
           </div>
+        </div>
+
+        {/* the month, what's coming, the thought of the day — and for an agency the first steps, the level, the ranking */}
+        <div className="contents lg:col-span-2 lg:grid lg:min-w-0 lg:grid-cols-2 lg:items-start lg:gap-4 xl:col-span-1 xl:flex xl:flex-col xl:items-stretch">
+          {/* a new agency: what to do first, before anything else */}
+          {firstSteps && (
+            <div className={`order-1 empty:hidden lg:order-none ${tight}`}>
+              <FirstSteps userId={session.userId} steps={firstSteps.steps} sampleOffer={firstSteps.sampleOffer} solo={session.kind === "solo"} />
+            </div>
+          )}
           {/* this month: every day with something on is marked */}
-          <div className="order-16">
+          <div className="order-16 lg:order-1">
             <section className="space-y-3 lg:space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight lg:text-base">
@@ -499,17 +477,46 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               />
             </section>
           </div>
-        </div>
-
-        {/* me: the first steps, the level, the targets */}
-        <div className="contents lg:col-span-2 lg:grid lg:min-w-0 lg:grid-cols-2 lg:items-start lg:gap-4 xl:col-span-1 xl:flex xl:flex-col xl:items-stretch">
-          {/* a new agency: what to do first, before anything else */}
-          {firstSteps && (
-            <div className={`order-1 empty:hidden ${tight}`}>
-              <FirstSteps userId={session.userId} steps={firstSteps.steps} sampleOffer={firstSteps.sampleOffer} solo={session.kind === "solo"} />
-            </div>
-          )}
-          <div className={`order-2 lg:order-15 ${tight}`}>
+          {/* what's coming on the deals */}
+          <div className={`order-14 lg:order-2 ${tight}`}>
+            <Card
+              title={
+                <span className="flex items-center gap-2">
+                  <CalendarClock className="size-4 text-brand-cyan" />
+                  {t.home.upcomingDeals}
+                </span>
+              }
+            >
+              {upcoming.length === 0 ? (
+                <p className="text-sm text-muted">{t.home.upcomingNone}</p>
+              ) : (
+                <ul className="-mx-2 space-y-0.5">
+                  {upcoming.slice(0, 8).map((step) => {
+                    const soon = step.day === today ? t.home.todayLabel : step.day === addDays(today, 1) ? t.home.tomorrowLabel : null;
+                    const stages = step.kind === "rent" ? t.options.dealStageRent : t.options.dealStage;
+                    return (
+                      <li key={`${step.dealId}-${step.stage}`}>
+                        <Link href={`/deals/${step.dealId}`} className="flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-raised">
+                          <span className={`w-16 shrink-0 text-center text-xs font-bold ${soon ? "text-warning" : "text-muted"}`}>
+                            {soon ?? formatDayMonth(step.day, lang)}
+                            {step.time && <span className="block font-medium text-fg-2">{step.time}</span>}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{stages[step.stage]}</span>
+                            <span className="block truncate text-xs text-muted">
+                              {step.title}
+                              {step.brokerName ? ` · ${step.brokerName}` : ""}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          </div>
+          <div className={`order-1 lg:order-15 ${tight}`}>
             <figure className="flex gap-3 rounded-2xl border border-line bg-surface/80 p-4 backdrop-blur sm:p-5">
               <Quote className="size-5 shrink-0 text-accent-fg" />
               <div>
@@ -520,7 +527,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
           {/* what my hour is worth (the details are in My business); nothing to show yet: no card */}
           {hourCard && (
-            <div className={`order-2 lg:order-14 ${tight}`}>
+            <div className={`order-13 lg:order-14 ${tight}`}>
               <Link
                 href="/business"
                 className="block rounded-2xl border border-line bg-surface/80 p-4 backdrop-blur transition hover:border-accent/50 sm:p-5"
@@ -546,35 +553,37 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             </div>
           )}
           {/* the level: where I am in the game */}
-          {me && (
+          {!PERSONAL && me && (
             <div className={`order-7 ${tight}`}>
               <PlayerCard player={me} t={t} lang={lang} href="/plan" />
             </div>
           )}
           {/* the ranking with the targets */}
-          <div className={`order-13 ${tight}`}>
-            <Leaderboard
-              month={boards.month}
-              year={boards.year}
-              groups={boards.groups}
-              viewerId={session.userId}
-              missions={missions}
-              points={agency?.points ?? DEFAULT_POINTS}
-              players={Object.fromEntries(
-                [...players.values()].map((p) => [p.profileId, { level: p.level.index, streak: p.streak.current }])
-              )}
-              records={
-                session.solo && me
-                  ? [
-                      { label: t.home.recordDeals, value: String(me.stats.deals) },
-                      { label: t.home.recordCommission, value: euro(me.stats.commission) },
-                      { label: t.home.recordStreak, value: fmt(t.game.streakDays, { n: me.streak.best }) },
-                      { label: t.home.recordLevel, value: t.game.levels[me.level.index] },
-                    ]
-                  : null
-              }
-            />
-          </div>
+          {boards && (
+            <div className={`order-13 ${tight}`}>
+              <Leaderboard
+                month={boards.month}
+                year={boards.year}
+                groups={boards.groups}
+                viewerId={session.userId}
+                missions={missions}
+                points={agency?.points ?? DEFAULT_POINTS}
+                players={Object.fromEntries(
+                  [...players.values()].map((p) => [p.profileId, { level: p.level.index, streak: p.streak.current }])
+                )}
+                records={
+                  session.solo && me
+                    ? [
+                        { label: t.home.recordDeals, value: String(me.stats.deals) },
+                        { label: t.home.recordCommission, value: euro(me.stats.commission) },
+                        { label: t.home.recordStreak, value: fmt(t.game.streakDays, { n: me.streak.best }) },
+                        { label: t.home.recordLevel, value: t.game.levels[me.level.index] },
+                      ]
+                    : null
+                }
+              />
+            </div>
+          )}
         </div>
 
         {/* ---- managers: the team, together ---- */}
