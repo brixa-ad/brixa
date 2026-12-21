@@ -18,7 +18,7 @@ export function GroupGoalsCard({ goals, t, lang }: { goals: GroupGoalProgress[];
         </span>
       }
     >
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:max-lg:grid-cols-3">
         {goals.map((g) => {
           const percent = g.target > 0 ? Math.min(100, (g.reached / g.target) * 100) : 0;
           return (

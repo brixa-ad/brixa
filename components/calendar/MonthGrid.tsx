@@ -14,6 +14,7 @@ export const CHIP: Record<CalendarKind, string> = {
 /**
  * The month: every day from the Monday before the 1st to the Sunday after the last day, marked when
  * something is on (a dot per kind on the phone, the first few with their time on a computer).
+ * Compact: on a computer, too, small days with dots — for a narrow column.
  */
 export function MonthGrid({
   from,
@@ -24,6 +25,7 @@ export function MonthGrid({
   dayHref,
   t,
   lang,
+  compact = false,
 }: {
   from: string;
   to: string;
@@ -34,6 +36,7 @@ export function MonthGrid({
   dayHref: (day: string) => string;
   t: Dictionary;
   lang: Lang;
+  compact?: boolean;
 }) {
   const weekdayShort = new Intl.DateTimeFormat(locale(lang), { weekday: "short", timeZone: "UTC" });
   const days = Array.from({ length: Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 }, (_, i) => addDays(from, i));
@@ -57,7 +60,8 @@ export function MonthGrid({
             <Link
               key={d}
               href={dayHref(d)}
-              className={`group relative flex min-h-16 flex-col gap-1 border-line-soft p-1.5 transition hover:bg-raised sm:min-h-28 sm:p-2 ${
+              title={compact && list.length > 0 ? list.map((e) => (e.time ? `${e.time} ${e.title}` : e.title)).join("\n") : undefined}
+              className={`group relative flex min-h-16 flex-col gap-1 border-line-soft p-1.5 transition hover:bg-raised sm:min-h-28 sm:p-2 ${compact ? "lg:min-h-12 lg:items-center lg:gap-0.5 lg:p-1" : ""} ${
                 i % 7 !== 6 ? "border-r" : ""
               } ${i >= 7 ? "border-t" : ""} ${inMonth ? "" : "bg-canvas/40"}`}
             >
@@ -71,14 +75,14 @@ export function MonthGrid({
               {list.length > 0 && (
                 <>
                   {/* on the phone: a dot per kind, and how many */}
-                  <span className="flex items-center gap-1 sm:hidden">
+                  <span className={`flex items-center gap-1 sm:hidden ${compact ? "lg:flex" : ""}`}>
                     {kinds.map((k) => (
                       <span key={k} className={`size-1.5 rounded-full ${DOT[k]}`} />
                     ))}
                     {list.length > 1 && <span className="text-[10px] font-semibold text-muted">{list.length}</span>}
                   </span>
                   {/* on a computer: the first few, with their time */}
-                  <ul className="hidden space-y-0.5 sm:block">
+                  <ul className={`hidden space-y-0.5 sm:block ${compact ? "lg:hidden" : ""}`}>
                     {list.slice(0, 3).map((e) => (
                       <li key={e.key} className={`flex items-center gap-1 truncate rounded px-1 py-0.5 text-[11px] ${CHIP[e.kind]} ${e.done ? "line-through opacity-60" : ""}`}>
                         {e.time && <span className="shrink-0 font-semibold tabular-nums">{e.time}</span>}
