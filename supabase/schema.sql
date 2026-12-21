@@ -1013,7 +1013,12 @@ create table public.activities (
   feedback text check (feedback is null or char_length(feedback) <= 2000),
   outcome text check (outcome is null or outcome in ('positive', 'neutral', 'negative')),
   occurred_at timestamptz not null default now(),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- "+1 call": a call with nobody from the client list, only counted — it brings no points
+  quick boolean not null default false,
+  constraint activities_quick_call check (
+    not quick or (type = 'call' and client_id is null and property_id is null and task_id is null and note is null)
+  )
 );
 
 create index activities_org_idx on public.activities (organization_id, occurred_at desc);
@@ -1957,7 +1962,9 @@ as $$
     select a.profile_id as pid,
       (count(*) filter (where a.type = 'viewing'))::int as v,
       (count(*) filter (where a.type = 'meeting'))::int as m,
-      (count(*) filter (where a.type = 'call'))::int as c
+      (count(*) filter (where a.type = 'call'))::int as c,
+      -- a quick "+1" is counted but brings no points
+      (count(*) filter (where a.type = 'call' and not a.quick))::int as pc
     from public.activities a, bounds b
     where a.organization_id = target_org and a.occurred_at >= b.from_ts and a.occurred_at < b.to_ts
     group by a.profile_id
@@ -1978,6 +1985,7 @@ as $$
       coalesce(acts.v, 0) as viewings,
       coalesce(acts.m, 0) as meetings,
       coalesce(acts.c, 0) as calls,
+      coalesce(acts.pc, 0) as point_calls,
       coalesce(signed.n, 0) as new_clients,
       coalesce(won.dp, 0) as deal_points
     from public.organization_members m
@@ -1991,7 +1999,7 @@ as $$
   select r.profile_id, r.full_name, r.email, r.avatar_path, r.commission, r.deals, r.listings,
     r.exclusives, r.viewings, r.meetings, r.calls, r.new_clients,
     (r.deal_points + r.listings * o.points_listing + r.exclusives * o.points_exclusive + r.viewings * o.points_viewing
-      + r.meetings * o.points_meeting + r.new_clients * o.points_client + r.calls * o.points_call)::int as points
+      + r.meetings * o.points_meeting + r.new_clients * o.points_client + r.point_calls * o.points_call)::int as points
   from ranked r
   join public.organizations o on o.id = target_org
   order by r.commission desc, points desc, r.full_name;
@@ -4303,7 +4311,7 @@ as $$
     select a.profile_id, (a.occurred_at at time zone 'Europe/Sofia')::date,
       case a.type when 'viewing' then o.points_viewing when 'meeting' then o.points_meeting else o.points_call end
     from public.activities a, o, start
-    where a.organization_id = target_org and a.type in ('viewing', 'meeting', 'call') and a.occurred_at >= start.ts
+    where a.organization_id = target_org and a.type in ('viewing', 'meeting', 'call') and not a.quick and a.occurred_at >= start.ts
     union all
     select c.responsible_broker_id, (c.created_at at time zone 'Europe/Sofia')::date, o.points_client
     from public.clients c, o, start

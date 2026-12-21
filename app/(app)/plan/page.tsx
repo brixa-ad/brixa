@@ -74,7 +74,7 @@ export default async function PlanPage() {
             description={managerSet ? t.game.managerMissions : undefined}
           >
             <div className="space-y-5">
-              <MissionList title={t.game.missionsToday} rows={rows.today} t={t} />
+              <MissionList title={t.game.missionsToday} rows={rows.today} t={t} counter />
               <MissionList title={t.game.missionsWeek} rows={rows.week} t={t} />
             </div>
             <p className="mt-5 flex items-start gap-2 border-t border-line-soft pt-4 text-xs text-muted">

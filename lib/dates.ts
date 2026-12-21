@@ -17,6 +17,13 @@ export function addDays(day: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** The moment a day starts in Sofia, as an ISO instant (UTC+3 in summer, UTC+2 in winter; the clocks never change at midnight). */
+export function sofiaDayStart(day: string) {
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  const summer = new Date(midnight - 3 * 3_600_000).toISOString();
+  return sofiaDay(summer) === day ? summer : new Date(midnight - 2 * 3_600_000).toISOString();
+}
+
 /** The Sofia calendar day an instant falls on. */
 export function sofiaDay(iso: string) {
   return sofiaToday(new Date(iso));

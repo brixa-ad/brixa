@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { defaultShare } from "./business";
-import { addDays, sofiaDay } from "./dates";
+import { addDays, sofiaDay, sofiaDayStart } from "./dates";
 import {
   DEFAULT_MISSIONS,
   DEFAULT_RATES,
@@ -240,8 +240,14 @@ export async function getMissions(session: SessionContext, today: string, inputs
   const monday = addDays(today, -((dow + 6) % 7));
   const since = `${addDays(monday, -1)}T00:00:00Z`;
 
-  const [acts, props] = await Promise.all([
-    supabase.from("activities").select("type, occurred_at").eq("profile_id", session.userId).in("type", ["call", "viewing"]).gte("occurred_at", since),
+  // counted in the database: with sixty calls a day a list of them would soon be cut short
+  const mine = () => supabase.from("activities").select("id", { count: "exact", head: true }).eq("profile_id", session.userId);
+  const dayStart = sofiaDayStart(today);
+
+  const [calls, quickCalls, viewings, props] = await Promise.all([
+    mine().eq("type", "call").gte("occurred_at", dayStart),
+    mine().eq("quick", true).gte("occurred_at", dayStart),
+    mine().eq("type", "viewing").gte("occurred_at", sofiaDayStart(monday)),
     supabase
       .from("properties")
       .select("created_at")
@@ -250,6 +256,7 @@ export async function getMissions(session: SessionContext, today: string, inputs
       .in("operation_type", ["sale", "rent"])
       .gte("created_at", since),
   ]);
+  for (const res of [calls, quickCalls, viewings]) if (res.error) console.error("Counting the missions failed:", res.error.message);
   const inWeek = (iso: string) => sofiaDay(iso) >= monday;
 
   const plan = inputs.goal !== null && inputs.earned < inputs.goal ? planNumbers(inputs.goal, rateValues(inputs), inputs.share, inputs.yearWorkDays) : null;
@@ -258,12 +265,14 @@ export async function getMissions(session: SessionContext, today: string, inputs
 
   return {
     calls: {
-      done: (acts.data ?? []).filter((a) => a.type === "call" && sofiaDay(a.occurred_at) === today).length,
+      done: calls.count ?? 0,
+      /** today's "+1" ones among them */
+      quick: quickCalls.count ?? 0,
       target: target(inputs.managerDaily.calls, plan?.perDay.calls, DEFAULT_MISSIONS.dailyCalls),
     },
     points: { done: pointsToday },
     viewings: {
-      done: (acts.data ?? []).filter((a) => a.type === "viewing" && inWeek(a.occurred_at)).length,
+      done: viewings.count ?? 0,
       target: target(inputs.managerDaily.viewings * 5, plan?.perWeek.viewings, DEFAULT_MISSIONS.weeklyViewings),
     },
     listings: {

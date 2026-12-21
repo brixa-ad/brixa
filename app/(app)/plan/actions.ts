@@ -1,8 +1,53 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sofiaDayStart, sofiaToday } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+
+/** "+1 call": calls with someone who isn't a client yet, only counted — they bring no points. */
+export async function addQuickCalls(count: number): Promise<{ ok: boolean }> {
+  if (!Number.isInteger(count) || count < 1 || count > 50) return { ok: false };
+  const session = await getSession();
+  if (!session) return { ok: false };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("activities")
+    .insert(Array.from({ length: count }, () => ({ organization_id: session.organizationId, profile_id: session.userId, type: "call", quick: true })));
+  if (error) {
+    console.error("Counting a call failed:", error.message);
+    return { ok: false };
+  }
+  revalidatePath("/plan");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** Takes back my last "+1 call" of today. */
+export async function undoQuickCall(): Promise<{ ok: boolean }> {
+  const session = await getSession();
+  if (!session) return { ok: false };
+  const supabase = await createClient();
+  const { data: last } = await supabase
+    .from("activities")
+    .select("id")
+    .eq("profile_id", session.userId)
+    .eq("quick", true)
+    .gte("occurred_at", sofiaDayStart(sofiaToday()))
+    .order("occurred_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (last) {
+    const { data, error } = await supabase.from("activities").delete().eq("id", last.id).select("id");
+    if (error || !data?.length) {
+      console.error("Taking back a call failed:", error?.message ?? "no row");
+      return { ok: false };
+    }
+  }
+  revalidatePath("/plan");
+  revalidatePath("/");
+  return { ok: true };
+}
 
 /** Save my own goal for the year (null = follow the manager's target), why it matters, and my part of the commission (kept in My business). */
 export async function savePlan(goal: number | null, why: string, share: number): Promise<{ ok: boolean }> {

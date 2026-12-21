@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, BadgeCheck, CalendarClock, CalendarDays, CheckCircle2, Clock, Flame, ListChecks, PartyPopper, Plus, Quote, Target, UsersRound } from "lucide-react";
+import { CallCounter } from "@/components/game/CallCounter";
 import { GameIntro } from "@/components/game/GameIntro";
 import { MissionList, missionRows } from "@/components/game/Missions";
 import { PlayerCard } from "@/components/game/PlayerCard";
@@ -125,6 +126,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const total = day.open.length + day.doneToday.length;
   const done = day.doneToday.length;
   const missionList = missionRows(missionData, { done, total }, t);
+  const callRow = missionList.today[0];
 
   const stepsToday = upcoming.filter((step) => step.day === today);
   const hourCard = numbers.hourValue !== null || numbers.needPerHour !== null;
@@ -284,6 +286,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {!showDay && <GameIntro userId={session.userId} level={me?.level.index ?? 0} />}
       <PushBanner />
       {brixReady && <TellBrix />}
+
+      {/* ---- the calls: one tap after each, always at hand ---- */}
+      <Card className="p-4! sm:p-5!">
+        <CallCounter label={t.game.callsToday} note={callRow.note} done={callRow.done} target={callRow.target} quick={missionData.calls.quick} />
+      </Card>
 
       {/* ---- today: what to do now ---- */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">

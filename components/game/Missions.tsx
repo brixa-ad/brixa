@@ -2,15 +2,23 @@ import { CheckCircle2, Circle } from "lucide-react";
 import { STREAK_POINTS } from "@/lib/game";
 import type { Missions as MissionData } from "@/lib/game-server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { CallCounter } from "./CallCounter";
 
-type Row = { label: string; done: number; target: number; note?: string };
+type Row = {
+  label: string;
+  done: number;
+  target: number;
+  note?: string;
+  /** the calls' row: today's quick ones */
+  quick?: number;
+};
 
 /** Today's and this week's missions: the calls, the streak's points, the tasks; the viewings and the new listings. */
 export function missionRows(m: MissionData, tasks: { done: number; total: number }, t: Dictionary) {
   const source = (s: "manager" | "plan" | "default") =>
     s === "manager" ? t.game.fromManager : s === "plan" ? t.game.fromPlan : t.game.fromDefault;
   const today: Row[] = [
-    { label: t.game.missionCalls, done: m.calls.done, target: m.calls.target.value, note: source(m.calls.target.source) },
+    { label: t.game.missionCalls, done: m.calls.done, target: m.calls.target.value, note: source(m.calls.target.source), quick: m.calls.quick },
     { label: t.game.missionPoints, done: m.points.done, target: STREAK_POINTS },
     ...(tasks.total > 0 ? [{ label: t.game.missionTasks, done: tasks.done, target: tasks.total }] : []),
   ];
@@ -21,12 +29,20 @@ export function missionRows(m: MissionData, tasks: { done: number; total: number
   return { today, week };
 }
 
-export function MissionList({ title, rows, t }: { title: string; rows: Row[]; t: Dictionary }) {
+/** `counter`: the calls' row gets the "+1 call" button. */
+export function MissionList({ title, rows, t, counter = false }: { title: string; rows: Row[]; t: Dictionary; counter?: boolean }) {
   return (
     <div>
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-subtle">{title}</p>
       <ul className="space-y-2.5">
         {rows.map((row) => {
+          if (counter && row.quick !== undefined) {
+            return (
+              <li key={row.label} className="pb-2">
+                <CallCounter label={row.label} note={row.note} done={row.done} target={row.target} quick={row.quick} />
+              </li>
+            );
+          }
           const complete = row.target > 0 && row.done >= row.target;
           const Icon = complete ? CheckCircle2 : Circle;
           return (

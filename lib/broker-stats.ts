@@ -1,6 +1,6 @@
 import "server-only";
 import { colleagueIsOurs, type ClosedDealRow } from "./closed-deals";
-import { addDays, sofiaDay } from "./dates";
+import { addDays, sofiaDay, sofiaDayStart } from "./dates";
 import { inRange, type StatRange } from "./period";
 import type { SessionContext } from "./session";
 import { createClient } from "./supabase/server";
@@ -39,15 +39,23 @@ export async function getBrokerActivity(session: SessionContext, range: StatRang
   const since = `${addDays(range.from, -1)}T00:00:00Z`;
   const until = `${addDays(range.to, 1)}T23:59:59Z`;
 
-  const [acts, tasks, clients, listings, shares, reports] = await Promise.all([
+  // counted in the database, type by type: a year of calls is far more rows than one answer carries
+  const countOf = (type: string) =>
     supabase
       .from("activities")
-      .select("type, occurred_at")
+      .select("id", { count: "exact", head: true })
       .eq("organization_id", org)
       .eq("profile_id", brokerId)
-      .gte("occurred_at", since)
-      .lte("occurred_at", until)
-      .limit(20000),
+      .eq("type", type)
+      .gte("occurred_at", sofiaDayStart(range.from))
+      .lt("occurred_at", sofiaDayStart(addDays(range.to, 1)));
+
+  const [call, viewing, meeting, message, email, tasks, clients, listings, shares, reports] = await Promise.all([
+    countOf("call"),
+    countOf("viewing"),
+    countOf("meeting"),
+    countOf("message"),
+    countOf("email"),
     supabase
       .from("tasks")
       .select("status")
@@ -88,15 +96,17 @@ export async function getBrokerActivity(session: SessionContext, range: StatRang
       .lte("created_at", until)
       .limit(20000),
   ]);
-  for (const res of [acts, tasks, clients, listings, shares, reports]) {
+  for (const res of [call, viewing, meeting, message, email, tasks, clients, listings, shares, reports]) {
     if (res.error) console.error("Broker statistics:", res.error.message);
   }
 
-  const activity = { call: 0, viewing: 0, meeting: 0, message: 0, email: 0 };
-  for (const a of acts.data ?? []) {
-    if (!inPeriod(sofiaDay(a.occurred_at))) continue;
-    if (a.type in activity) activity[a.type as keyof typeof activity]++;
-  }
+  const activity = {
+    call: call.count ?? 0,
+    viewing: viewing.count ?? 0,
+    meeting: meeting.count ?? 0,
+    message: message.count ?? 0,
+    email: email.count ?? 0,
+  };
 
   const taskRows = tasks.data ?? [];
   const newClients = (clients.data ?? []).filter((c) => inPeriod(sofiaDay(c.created_at)));
