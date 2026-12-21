@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { PhotoChange } from "@/lib/contact-photo";
+import { dropContactPhoto, storeContactPhoto } from "@/lib/contact-photos-server";
 import { normalizePhone } from "@/lib/phone";
 import {
   CONTACT_CATEGORIES,
@@ -20,7 +22,7 @@ import { isValidEmail } from "@/lib/validation";
 
 export type ContactSaved =
   | { ok: true; id: string }
-  | { ok: false; error: "name" | "phone" | "email" | "birthday" | "nameday" | "duplicate" | "generic" }
+  | { ok: false; error: "name" | "phone" | "email" | "birthday" | "nameday" | "duplicate" | "photo" | "generic" }
   /** a network whose text isn't a link or a name */
   | { ok: false; error: "link"; network: PersonSocial }
   /** already a client or a colleague: where they are */
@@ -28,8 +30,8 @@ export type ContactSaved =
 
 const clean = (value: string, max: number) => value.trim().slice(0, max) || null;
 
-/** Add somebody to the phone book, or change them. */
-export async function saveContact(id: string | null, input: ContactInput): Promise<ContactSaved> {
+/** Add somebody to the phone book, or change them (with their photo). */
+export async function saveContact(id: string | null, input: ContactInput, photo?: PhotoChange): Promise<ContactSaved> {
   const session = await getSession();
   if (!session) return { ok: false, error: "generic" };
   const name = input.full_name.trim();
@@ -60,7 +62,13 @@ export async function saveContact(id: string | null, input: ContactInput): Promi
     if (partner) return { ok: false, error: "partner", href: `/partners/${partner.id}` };
   }
 
+  // the photo they had goes once the new one (or none) is written
+  const { data: before } = id && photo !== undefined ? await supabase.from("phonebook").select("photo_path").eq("id", id).maybeSingle() : { data: null };
+  const newPhoto = photo ? await storeContactPhoto(supabase, session.userId, photo) : null;
+  if (photo && !newPhoto) return { ok: false, error: "photo" };
+
   const row = {
+    ...(photo !== undefined && { photo_path: newPhoto }),
     full_name: name,
     phone: clean(input.phone, 40),
     phone2: clean(input.phone2, 40),
@@ -87,10 +95,12 @@ export async function saveContact(id: string | null, input: ContactInput): Promi
         .select("id")
         .single();
   if (error || !data) {
+    await dropContactPhoto(supabase, newPhoto);
     if (error?.code === "23505") return { ok: false, error: "duplicate" };
     console.error("Saving a contact failed:", error?.message ?? "no row");
     return { ok: false, error: "generic" };
   }
+  await dropContactPhoto(supabase, before?.photo_path);
   revalidatePath("/phonebook");
   return { ok: true, id: data.id };
 }
@@ -128,10 +138,38 @@ export async function setContactCategory(id: string, category: ContactCategory |
   return { ok: !error && Boolean(data?.length) };
 }
 
+/** A new photo of a contact or a client, or none; the contact a client was made from has the same one. */
+export async function setPersonPhoto(source: "contact" | "client", id: string, photo: FormData | null): Promise<{ ok: boolean }> {
+  const session = await getSession();
+  if (!session || (source !== "contact" && source !== "client")) return { ok: false };
+  const supabase = await createClient();
+  const table = source === "client" ? "clients" : "phonebook";
+  const { data: before } = await supabase.from(table).select("photo_path").eq("id", id).maybeSingle();
+  if (!before) return { ok: false };
+  const path = photo ? await storeContactPhoto(supabase, session.userId, photo) : null;
+  if (photo && !path) return { ok: false };
+  const { data, error } = await supabase.from(table).update({ photo_path: path }).eq("id", id).select("id");
+  if (error || !data?.length) {
+    console.error("Saving a person's photo failed:", error?.message ?? "no row");
+    await dropContactPhoto(supabase, path);
+    return { ok: false };
+  }
+  const old = new Set<string | null>([before.photo_path]);
+  if (source === "client") {
+    const { data: contacts } = await supabase.from("phonebook").select("photo_path").eq("client_id", id);
+    for (const contact of contacts ?? []) old.add(contact.photo_path);
+    await supabase.from("phonebook").update({ photo_path: path }).eq("client_id", id);
+    revalidatePath(`/clients/${id}`);
+  }
+  await Promise.all([...old].map((gone) => dropContactPhoto(supabase, gone)));
+  return { ok: true };
+}
+
 export async function deleteContact(id: string): Promise<{ ok: boolean }> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("phonebook").delete().eq("id", id).select("id");
+  const { data, error } = await supabase.from("phonebook").delete().eq("id", id).select("id, photo_path");
   if (error || !data?.length) return { ok: false };
+  await dropContactPhoto(supabase, data[0].photo_path);
   revalidatePath("/phonebook");
   return { ok: true };
 }

@@ -7,12 +7,14 @@ import { deleteContact, saveContact, type ContactSaved } from "@/app/(app)/phone
 import { useI18n } from "@/components/I18nProvider";
 import { NoteArea } from "@/components/ui/Dictate";
 import { buttonClass, inputClass } from "@/components/ui/form";
+import { photoForm } from "@/lib/contact-photo";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { nameDayIn } from "@/lib/namedays";
 import { CONTACT_CATEGORIES, CONTACT_TEXTS, type ContactCategory, type ContactInput, type ContactText, type Person } from "@/lib/phonebook";
 import { firstName } from "@/lib/programs";
 import { socialDraft } from "@/lib/reach";
 import { SOCIAL_LABEL } from "@/lib/socials";
+import { PhotoPicker } from "./PhotoPicker";
 import { SocialFields } from "./SocialFields";
 
 export function contactInput(person: Partial<Person> = {}): ContactInput {
@@ -46,11 +48,14 @@ const numberOrNull = (value: string) => (value ? Number(value) : null);
 export function ContactFields({
   id,
   initial,
+  photoUrl = null,
   onDone,
   onChanged,
 }: {
   id: string | null;
   initial: ContactInput;
+  /** the photo they have */
+  photoUrl?: string | null;
   /** saved (with the name it has now) or deleted */
   onDone: (name?: string) => void;
   /** something was typed: closing the window would lose it */
@@ -59,6 +64,8 @@ export function ContactFields({
   const { t, lang } = useI18n();
   const T = t.phonebook;
   const [draft, setDraft] = useState<ContactInput>(initial);
+  // `change`: a new photo, or null — none; not there: as it is
+  const [photo, setPhoto] = useState<{ url: string | null; change?: Blob | null }>({ url: photoUrl });
   const [problem, setProblem] = useState<Extract<ContactSaved, { ok: false }> | null>(null);
   const [pending, startTransition] = useTransition();
   const set = <K extends keyof ContactInput>(key: K, value: ContactInput[K]) => setDraft((d) => ({ ...d, [key]: value }));
@@ -66,7 +73,7 @@ export function ContactFields({
   function save() {
     setProblem(null);
     startTransition(async () => {
-      const result = await saveContact(id, draft);
+      const result = await saveContact(id, draft, photo.change ? photoForm(photo.change) : photo.change);
       if (result.ok) onDone(draft.full_name.trim());
       else setProblem(result);
     });
@@ -132,6 +139,14 @@ export function ContactFields({
       }}
       className="mt-3 space-y-4"
     >
+      <PhotoPicker
+        name={draft.full_name}
+        url={photo.url}
+        onChange={(change) => {
+          setPhoto({ url: change && URL.createObjectURL(change), change });
+          onChanged();
+        }}
+      />
       {field("full_name", T.name, { maxLength: 120, autoFocus: !id })}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {field("phone", T.phone, phoneProps)}

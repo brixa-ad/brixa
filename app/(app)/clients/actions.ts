@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hasFinancing, hasOffer, isOffering, isSeeking, validateClient, type ClientErrors, type ClientInput } from "@/lib/client-validation";
+import { dropContactPhoto } from "@/lib/contact-photos-server";
 import { parseEgn } from "@/lib/egn";
 import { CLIENT_STAGES, isOneOf } from "@/lib/options";
 import { getSession } from "@/lib/session";
@@ -271,8 +272,9 @@ export async function deleteClientRecord(id: string) {
   if (!session?.isManager) return { ok: false };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("clients").delete().eq("id", id).select("id");
+  const { data, error } = await supabase.from("clients").delete().eq("id", id).select("id, photo_path");
   if (error || !data?.length) return { ok: false };
+  await dropContactPhoto(supabase, data[0].photo_path);
 
   revalidatePath("/clients");
   redirect("/clients");

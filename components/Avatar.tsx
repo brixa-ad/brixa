@@ -19,20 +19,24 @@ function initialsOf(name: string) {
 /** Profile photo, or the person's initials when they haven't uploaded one. */
 export function Avatar({
   path,
+  url,
   name,
   size = "md",
   className = "",
 }: {
-  path: string | null | undefined;
+  /** of a colleague's profile photo */
+  path?: string | null;
+  /** or the photo's own address (a contact's, a client's) */
+  url?: string | null;
   name: string;
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const url = avatarUrl(path);
+  const src = url ?? avatarUrl(path);
   const base = `${SIZES[size]} shrink-0 rounded-full ${className}`;
 
-  if (url) {
-    return <img src={url} alt={name} className={`${base} object-cover ring-1 ring-line`} />;
+  if (src) {
+    return <img src={src} alt={name} loading={url ? "lazy" : undefined} className={`${base} object-cover ring-1 ring-line`} />;
   }
 
   return (

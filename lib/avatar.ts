@@ -8,8 +8,8 @@ export function avatarUrl(path: string | null | undefined) {
     : null;
 }
 
-/** Center-crop to a 512×512 JPEG in the browser. */
-export async function squareAvatar(file: File): Promise<Blob> {
+/** Crop to a 512×512 JPEG in the browser; `top`: which part of a tall photo stays (0 — its top, 0.5 — the middle). */
+export async function squareAvatar(file: File, top = 0.5): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
   const canvas = document.createElement("canvas");
@@ -20,7 +20,7 @@ export async function squareAvatar(file: File): Promise<Blob> {
     .drawImage(
       bitmap,
       (bitmap.width - side) / 2,
-      (bitmap.height - side) / 2,
+      (bitmap.height - side) * top,
       side,
       side,
       0,

@@ -10,6 +10,7 @@ import { ActivityEntry } from "@/components/client/ActivityEntry";
 import { QuickLog } from "@/components/client/QuickLog";
 import { ShareSearchDialog } from "@/components/client/ShareSearchDialog";
 import { ContactButtons } from "@/components/ContactButtons";
+import { PersonPhoto } from "@/components/phonebook/PersonPhoto";
 import { PersonSocials } from "@/components/phonebook/PersonSocials";
 import { ProgramCard, type ClientProgram } from "@/components/program/ProgramCard";
 import { MonthlyNewsToggle } from "@/components/news/MonthlyNewsToggle";
@@ -29,6 +30,7 @@ import { formatDate, formatPrice, settlementLabel } from "@/lib/format";
 import { fmt, locale } from "@/lib/i18n/dictionaries";
 import { getI18n } from "@/lib/i18n/server";
 import { findMatches } from "@/lib/matching";
+import { signContactPhotos } from "@/lib/contact-photos-server";
 import { signPhotoUrls } from "@/lib/photos-server";
 import { memberBack } from "@/lib/member-back";
 import { getMyPeople } from "@/lib/lookups";
@@ -230,10 +232,14 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
   const today = sofiaToday();
   const lastContact = activities[0]?.occurred_at ?? null;
 
-  const covers = await signPhotoUrls(
-    supabase,
-    matches.map((m) => m.coverPath).filter((p): p is string => Boolean(p))
-  );
+  const [covers, photos] = await Promise.all([
+    signPhotoUrls(
+      supabase,
+      matches.map((m) => m.coverPath).filter((p): p is string => Boolean(p))
+    ),
+    signContactPhotos(supabase, [client.photo_path]),
+  ]);
+  const photoUrl = (client.photo_path && photos.get(client.photo_path)) || null;
   const brokerName = client.broker?.full_name || client.broker?.email || "—";
   const back = await memberBack(from, client.organization_id);
   // Free contacts are open to everyone to take; only the broker and managers change a client.
@@ -308,6 +314,13 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="space-y-6">
           <Card>
+            {canEdit ? (
+              <div className="mb-4">
+                <PersonPhoto source="client" id={client.id} name={client.full_name} url={photoUrl} />
+              </div>
+            ) : (
+              photoUrl && <Avatar url={photoUrl} name={client.full_name} size="lg" className="mb-4 size-20!" />
+            )}
             <div className="space-y-2">
               {client.phone && (
                 <a

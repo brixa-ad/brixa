@@ -8,6 +8,7 @@ import { NewContact } from "@/components/phonebook/NewContact";
 import { PersonRow } from "@/components/phonebook/PersonRow";
 import { buttonClass } from "@/components/ui/form";
 import { getCelebrations } from "@/lib/celebrations-server";
+import { signContactPhotos } from "@/lib/contact-photos-server";
 import { sofiaToday } from "@/lib/dates";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { getI18n } from "@/lib/i18n/server";
@@ -42,6 +43,7 @@ export default async function PhonebookPage({ searchParams }: PageProps<"/phoneb
   if (error) console.error("Loading the phone book failed:", error.message);
   const T = t.phonebook;
   const { total, counts, rows } = (data as Directory | null) ?? { total: 0, counts: {}, rows: [] };
+  const photos = await signContactPhotos(supabase, rows.map((person) => person.photo_path));
   const everybody = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
   const href = (next: { kind?: DirectoryKind; n?: number }) => {
@@ -121,7 +123,7 @@ export default async function PhonebookPage({ searchParams }: PageProps<"/phoneb
         <>
           <ul className="mt-4 divide-y divide-line-soft overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
             {rows.map((person) => (
-              <PersonRow key={`${person.source}-${person.id}`} person={person} />
+              <PersonRow key={`${person.source}-${person.id}`} person={{ ...person, photo_url: person.photo_path ? photos.get(person.photo_path) : null }} />
             ))}
           </ul>
           {total > rows.length && (

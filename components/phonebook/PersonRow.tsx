@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { ArrowRight, CheckCircle2, Loader2, Pencil } from "lucide-react";
 import { makeClient, setContactCategory } from "@/app/(app)/phonebook/actions";
+import { Avatar } from "@/components/Avatar";
 import { useI18n } from "@/components/I18nProvider";
 import { buttonClass } from "@/components/ui/form";
 import { Modal } from "@/components/ui/Modal";
 import { fmt } from "@/lib/i18n/dictionaries";
-import { hasSocials } from "@/lib/reach";
 import { CONTACT_CATEGORIES, CONTACT_CLIENT_TYPES, type ContactCategory, type ContactClientType, type Person } from "@/lib/phonebook";
 import { ContactFields, contactInput } from "./ContactFields";
 import { PersonFacts } from "./PersonFacts";
+import { PersonPhoto } from "./PersonPhoto";
 import { ReachButtons } from "./ReachButtons";
 
 const chip = (on: boolean) =>
@@ -20,7 +21,7 @@ const chip = (on: boolean) =>
     on ? "border-accent bg-accent-soft text-accent-fg" : "border-line-strong text-fg-2 hover:bg-raised"
   }`;
 
-/** One person of the phone book: call or write at once, wherever they are; a client or a colleague opens their card, a contact — who they are. */
+/** One person of the phone book: the photo, the phone, and every way to reach them in one tap; a client or a colleague opens their card, a contact — who they are. */
 export function PersonRow({ person }: { person: Person }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -35,28 +36,28 @@ export function PersonRow({ person }: { person: Person }) {
           ? [T.categories[person.category]]
           : [];
   if (person.source === "contact" && (person.company || person.job)) tags.push([person.job, person.company].filter(Boolean).join(", "));
-  const hasMore = Boolean(person.email) || hasSocials(person.socials);
   const main = (
     <>
-      <span className="block truncate font-medium">{person.full_name}</span>
-      <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-        <span className="tabular-nums">{person.phone ?? person.phone2 ?? person.chat_phone ?? person.email}</span>
-        {tags.map((tag, i) => (
-          <span key={tag} className={`max-w-40 truncate rounded-md px-1.5 py-0.5 ${person.source === "client" && i === 0 ? "bg-accent-soft font-semibold text-accent-fg" : "bg-raised text-fg-2"}`}>
-            {tag}
-          </span>
-        ))}
+      <Avatar url={person.photo_url} name={person.full_name} className="size-12!" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{person.full_name}</span>
+        <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+          <span className="text-sm tabular-nums text-fg-2">{person.phone ?? person.phone2 ?? person.chat_phone ?? person.email}</span>
+          {tags.map((tag, i) => (
+            <span key={tag} className={`max-w-40 truncate rounded-md px-1.5 py-0.5 ${person.source === "client" && i === 0 ? "bg-accent-soft font-semibold text-accent-fg" : "bg-raised text-fg-2"}`}>
+              {tag}
+            </span>
+          ))}
+        </span>
       </span>
     </>
   );
-  const mainClass = "min-w-0 flex-1 py-3.5 pl-4 text-left sm:pl-5";
-  // the networks: beside the phone's buttons, or a second line on the phone
-  const more = hasMore && <ReachButtons person={person} group="social" icons />;
+  const mainClass = "flex min-w-0 flex-1 items-center gap-3 text-left";
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 pr-3 transition hover:bg-raised sm:flex-nowrap sm:pr-5">
+    <li className="px-3 py-3 transition hover:bg-raised sm:flex sm:items-center sm:gap-3 sm:px-5">
       {person.source === "contact" ? (
-        <button type="button" onClick={() => setOpen(true)} className={mainClass}>
+        <button type="button" onClick={() => setOpen(true)} className={`${mainClass} w-full`}>
           {main}
         </button>
       ) : (
@@ -64,9 +65,10 @@ export function PersonRow({ person }: { person: Person }) {
           {main}
         </Link>
       )}
-      {more && <div className="order-last -mt-1 w-full pb-3 pl-4 sm:order-none sm:mt-0 sm:w-auto sm:shrink-0 sm:p-0">{more}</div>}
-      <div className="shrink-0">
+      {/* on the phone: one line under the name; on a computer the phone's buttons stand in a column at the end */}
+      <div className="flex flex-wrap gap-2 pl-15 pt-2 *:contents sm:shrink-0 sm:flex-row-reverse sm:p-0 sm:*:flex">
         <ReachButtons person={person} group="phone" icons />
+        <ReachButtons person={person} group="social" icons />
       </div>
       {open && <ContactDialog person={person} onClose={() => setOpen(false)} />}
     </li>
@@ -81,6 +83,7 @@ function ContactDialog({ person, onClose }: { person: Person; onClose: () => voi
   const [editing, setEditing] = useState(false);
   const changed = useRef(false);
   const [category, setCategory] = useState<ContactCategory | null>(person.category ?? null);
+  const [photoUrl, setPhotoUrl] = useState(person.photo_url ?? null);
   const [clientId, setClientId] = useState<string | null>(null);
   const [busy, setBusy] = useState<ContactClientType | null>(null);
   const [failed, setFailed] = useState(false);
@@ -123,6 +126,7 @@ function ContactDialog({ person, onClose }: { person: Person; onClose: () => voi
           id={person.id}
           onChanged={() => (changed.current = true)}
           initial={contactInput({ ...person, category })}
+          photoUrl={photoUrl}
           onDone={() => close()}
         />
       </Modal>
@@ -132,6 +136,7 @@ function ContactDialog({ person, onClose }: { person: Person; onClose: () => voi
   return (
     <Modal title={person.full_name} onClose={close} wide>
       <div className="space-y-5">
+        <PersonPhoto source="contact" id={person.id} name={person.full_name} url={photoUrl} onSaved={setPhotoUrl} />
         <p className="text-sm text-muted">{[person.phone, person.email].filter(Boolean).join(" · ")}</p>
         <ReachButtons person={person} />
         <PersonFacts person={person} />

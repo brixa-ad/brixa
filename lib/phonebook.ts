@@ -40,6 +40,9 @@ export type Person = {
   notes?: string | null;
   types?: ContactClientType[] | null;
   client_class?: "A" | "B" | "C" | null;
+  /** the photo's file, and a temporary link to it (the page adds it) */
+  photo_path?: string | null;
+  photo_url?: string | null;
 } & Partial<Dates> &
   Partial<Record<ContactText, string | null>>;
 
