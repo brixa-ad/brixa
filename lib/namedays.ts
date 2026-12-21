@@ -57,6 +57,13 @@ const MOVABLE: { offset: number; feast: string; names: string[] }[] = [
 
 const norm = (name: string) => name.trim().toLocaleLowerCase("bg");
 
+/** The names that celebrate on a day, in small letters. */
+export function nameDayNames(day: string): string[] {
+  const easter = orthodoxEaster(Number(day.slice(0, 4))).toISOString().slice(0, 10);
+  const movable = MOVABLE.filter((m) => addDays(easter, m.offset) === day).flatMap((m) => m.names);
+  return [...(FIXED[day.slice(5)]?.names ?? []), ...movable].map(norm);
+}
+
 /** The feast on which a first name celebrates, on this day — or null. */
 export function nameDayOn(firstName: string, day: string): string | null {
   const name = norm(firstName);

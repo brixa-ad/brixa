@@ -8,6 +8,7 @@ import { buttonClass, Card, inputClass } from "@/components/ui/form";
 import { fmt } from "@/lib/i18n/dictionaries";
 import {
   FIELDS,
+  birthdayOf,
   brokerOf,
   classOf,
   clientTypesOf,
@@ -20,12 +21,14 @@ import {
   parseVcf,
   subtypeOf,
   toTable,
+  vcfExtra,
   yesOf,
   type FieldKey,
   type ImportKind,
   type Member,
   type Table,
 } from "@/lib/import";
+import { socialLink } from "@/lib/socials";
 import { CONTACT_CATEGORIES } from "@/lib/phonebook";
 import { runImport, type ImportResult } from "./actions";
 
@@ -71,6 +74,7 @@ export function ImportWizard({
   const [kind, setKind] = useState<ImportKind>(initialKind);
   const [fileName, setFileName] = useState("");
   const [table, setTable] = useState<Table | null>(null);
+  const [phoneFile, setPhoneFile] = useState(false);
   const [mapping, setMapping] = useState<Partial<Record<FieldKey, number>>>({});
   const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]>("buyer");
   const [category, setCategory] = useState("");
@@ -98,6 +102,7 @@ export function ImportWizard({
     setKind(nextKind);
     setFileName(file.name);
     setTable(read.table);
+    setPhoneFile(read.contacts);
     setMapping(guessMapping(nextKind, read.table.headers));
   }
 
@@ -114,7 +119,23 @@ export function ImportWizard({
         const phone = get("phone");
         if (!full_name && !phone) return;
         if (kind === "contacts") {
-          out.push({ line, full_name: full_name || phone, phone, email: get("email"), notes: get("notes"), category });
+          const born = birthdayOf(get("birthday"));
+          const links = { facebook: socialLink("facebook", get("facebook")), instagram: socialLink("instagram", get("instagram")) };
+          out.push({
+            line,
+            full_name: full_name || phone,
+            phone,
+            phone2: get("phone2"),
+            email: get("email"),
+            company: get("company"),
+            job: get("job"),
+            birth_day: born?.day ?? "",
+            birth_month: born?.month ?? "",
+            birth_year: born?.year ?? "",
+            socials: Object.fromEntries(Object.entries(links).filter(([, link]) => link)),
+            notes: get("notes"),
+            category,
+          });
           return;
         }
         const types = clientTypesOf(get("types"));
@@ -125,7 +146,7 @@ export function ImportWizard({
           email: get("email"),
           types: types.length > 0 ? types : [clientType],
           client_class: classOf(get("client_class")),
-          notes: get("notes"),
+          notes: [phoneFile ? vcfExtra(table.headers, row) : "", get("notes")].filter(Boolean).join(" · "),
           broker_id,
         });
       } else {
@@ -157,7 +178,7 @@ export function ImportWizard({
       }
     });
     return out;
-  }, [table, mapping, kind, members, clientType, category, subtype, operation, town]);
+  }, [table, phoneFile, mapping, kind, members, clientType, category, subtype, operation, town]);
 
   async function run() {
     const total = rows.length;
@@ -380,7 +401,9 @@ export function ImportWizard({
                           <td className="py-2 pr-3 font-medium">{String(r.full_name)}</td>
                           <td className="py-2 pr-3 text-muted">{String(r.phone ?? "")}</td>
                           <td className="py-2 pr-3 text-muted">{String(r.email ?? "")}</td>
-                          <td className="max-w-60 truncate py-2 text-muted">{String(r.notes ?? "")}</td>
+                          <td className="max-w-60 truncate py-2 text-muted">
+                            {[r.company, r.birth_day ? `🎂 ${r.birth_day}.${String(r.birth_month).padStart(2, "0")}` : "", ...Object.keys(r.socials as object), r.notes].filter(Boolean).join(" · ")}
+                          </td>
                         </>
                       ) : kind === "clients" ? (
                         <>

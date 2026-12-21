@@ -7,15 +7,60 @@ import { deleteContact, saveContact, type ContactSaved } from "@/app/(app)/phone
 import { useI18n } from "@/components/I18nProvider";
 import { NoteArea } from "@/components/ui/Dictate";
 import { buttonClass, inputClass } from "@/components/ui/form";
-import { CONTACT_CATEGORIES, type ContactCategory, type ContactInput } from "@/lib/phonebook";
+import { fmt } from "@/lib/i18n/dictionaries";
+import { nameDayIn } from "@/lib/namedays";
+import { CONTACT_CATEGORIES, CONTACT_TEXTS, type ContactCategory, type ContactInput, type ContactText, type Person } from "@/lib/phonebook";
+import { firstName } from "@/lib/programs";
+import { socialDraft } from "@/lib/reach";
+import { SOCIAL_LABEL } from "@/lib/socials";
+import { SocialFields } from "./SocialFields";
 
-/** A person's name, phone, e-mail, kind and note — a new one, or one from the phone book. */
-export function ContactFields({ id, initial, onDone }: { id: string | null; initial: ContactInput; onDone: () => void }) {
-  const { t } = useI18n();
+export function contactInput(person: Partial<Person> = {}): ContactInput {
+  return {
+    full_name: person.full_name ?? "",
+    phone: person.phone ?? "",
+    phone2: person.phone2 ?? "",
+    chat_phone: person.chat_phone ?? "",
+    email: person.email ?? "",
+    category: person.category ?? null,
+    socials: socialDraft(person.socials),
+    birth_day: person.birth_day ?? null,
+    birth_month: person.birth_month ?? null,
+    birth_year: person.birth_year ?? null,
+    name_day: person.name_day ?? null,
+    name_month: person.name_month ?? null,
+    company: person.company ?? "",
+    job: person.job ?? "",
+    address: person.address ?? "",
+    family: person.family ?? "",
+    interests: person.interests ?? "",
+    met: person.met ?? "",
+    notes: person.notes ?? "",
+  };
+}
+
+const labelClass = "mb-1.5 block text-sm font-medium text-fg-2";
+const numberOrNull = (value: string) => (value ? Number(value) : null);
+
+/** Everything about a person: how to reach them, their days, their work and family — a new one, or one from the phone book. */
+export function ContactFields({
+  id,
+  initial,
+  onDone,
+  onChanged,
+}: {
+  id: string | null;
+  initial: ContactInput;
+  onDone: () => void;
+  /** something was typed: closing the window would lose it */
+  onChanged: () => void;
+}) {
+  const { t, lang } = useI18n();
   const T = t.phonebook;
   const [draft, setDraft] = useState<ContactInput>(initial);
   const [problem, setProblem] = useState<Extract<ContactSaved, { ok: false }> | null>(null);
   const [pending, startTransition] = useTransition();
+  const set = <K extends keyof ContactInput>(key: K, value: ContactInput[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   function save() {
     setProblem(null);
@@ -34,72 +79,149 @@ export function ContactFields({ id, initial, onDone }: { id: string | null; init
     });
   }
 
-  const field = (key: "full_name" | "phone" | "email", label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+  const field = (key: "full_name" | "phone" | "phone2" | "chat_phone" | "email" | ContactText, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
-      <label className="mb-1.5 block text-sm font-medium text-fg-2" htmlFor={`contact-${key}`}>
+      <label className={labelClass} htmlFor={`contact-${key}`}>
         {label}
       </label>
-      <input id={`contact-${key}`} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className={inputClass} {...props} />
+      <input
+        id={`contact-${key}`}
+        value={draft[key]}
+        onChange={(e) => set(key, e.target.value)}
+        autoComplete="off"
+        maxLength={key in CONTACT_TEXTS ? CONTACT_TEXTS[key as ContactText] : undefined}
+        className={inputClass}
+        {...props}
+      />
     </div>
   );
+  const phoneProps = { maxLength: 40, inputMode: "tel", type: "tel" } as const;
+
+  const monthName = (m: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bg-BG", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m - 1, 15)));
+  const dayMonth = (day: "birth_day" | "name_day", month: "birth_month" | "name_month", label: string) => (
+    <>
+      <select value={draft[day] ?? ""} onChange={(e) => set(day, numberOrNull(e.target.value))} aria-label={`${label}: ${t.programs.dayPlaceholder}`} className={`${inputClass} !w-20 shrink-0`}>
+        <option value="">{t.programs.dayPlaceholder}</option>
+        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+          <option key={d} value={d}>
+            {d}
+          </option>
+        ))}
+      </select>
+      <select value={draft[month] ?? ""} onChange={(e) => set(month, numberOrNull(e.target.value))} aria-label={`${label}: ${t.programs.monthPlaceholder}`} className={`${inputClass} min-w-0 flex-1`}>
+        <option value="">{t.programs.monthPlaceholder}</option>
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+          <option key={m} value={m}>
+            {monthName(m)}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+  // the name day the first name says (it needn't be written)
+  const known = draft.full_name.trim() ? nameDayIn(firstName(draft.full_name), new Date().getFullYear()) : null;
+  const heading = "border-t border-line-soft pt-4 text-sm font-semibold";
 
   return (
     <form
+      onChange={onChanged}
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
-      className="space-y-4"
+      className="mt-3 space-y-4"
     >
-      {field("full_name", T.name, { maxLength: 120, autoFocus: !id, autoComplete: "off" })}
-      {field("phone", T.phone, { maxLength: 40, inputMode: "tel", type: "tel", autoComplete: "off" })}
+      {field("full_name", T.name, { maxLength: 120, autoFocus: !id })}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {field("email", T.email, { maxLength: 200, type: "email", autoComplete: "off" })}
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-fg-2" htmlFor="contact-category">
-            {T.category}
-          </label>
-          <select
-            id="contact-category"
-            value={draft.category ?? ""}
-            onChange={(e) => setDraft({ ...draft, category: (e.target.value || null) as ContactCategory | null })}
-            className={inputClass}
-          >
-            <option value="">{T.noCategory}</option>
-            {CONTACT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {T.categories[c]}
-              </option>
-            ))}
-          </select>
+        {field("phone", T.phone, phoneProps)}
+        {field("email", T.email, { maxLength: 200, type: "email" })}
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="contact-category">
+          {T.category}
+        </label>
+        <select id="contact-category" value={draft.category ?? ""} onChange={(e) => set("category", (e.target.value || null) as ContactCategory | null)} className={inputClass}>
+          <option value="">{T.noCategory}</option>
+          {CONTACT_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {T.categories[c]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <p className={heading}>{T.sectionReach}</p>
+      <SocialFields value={draft.socials} onChange={(socials) => set("socials", socials)} wrong={problem?.error === "link" ? problem.network : null} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {field("phone2", T.phone2, phoneProps)}
+        {field("chat_phone", T.chatPhone, { ...phoneProps, placeholder: T.chatPhoneHint })}
+      </div>
+
+      <p className={heading}>{T.sectionAbout}</p>
+      <div>
+        <p className={labelClass}>{t.programs.birthdayLabel}</p>
+        <div className="flex gap-2">
+          {dayMonth("birth_day", "birth_month", t.programs.birthdayLabel)}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={new Date().getFullYear()}
+            value={draft.birth_year ?? ""}
+            onChange={(e) => set("birth_year", numberOrNull(e.target.value))}
+            placeholder={T.year}
+            aria-label={`${t.programs.birthdayLabel}: ${T.year}`}
+            className={`${inputClass} !w-24 shrink-0`}
+          />
         </div>
       </div>
       <div>
-        <label className="mb-1.5 block text-sm font-medium text-fg-2" htmlFor="contact-notes">
+        <p className={labelClass}>{t.programs.nameDayLabel}</p>
+        <div className="flex gap-2">{dayMonth("name_day", "name_month", t.programs.nameDayLabel)}</div>
+        <p className="mt-1.5 text-xs text-muted">
+          {known
+            ? fmt(T.nameDayKnown, { date: `${Number(known.day.slice(8))} ${monthName(Number(known.day.slice(5, 7)))}`, feast: known.feast })
+            : T.nameDayUnknown}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {field("company", T.company)}
+        {field("job", T.job)}
+      </div>
+      {field("address", T.address)}
+      {field("family", T.family, { placeholder: T.familyHint })}
+      {field("interests", T.interests, { placeholder: T.interestsHint })}
+      {field("met", T.met, { placeholder: T.metHint })}
+      <div>
+        <label className={labelClass} htmlFor="contact-notes">
           {T.notes}
         </label>
-        <NoteArea id="contact-notes" rows={3} maxLength={2000} value={draft.notes} onChange={(notes) => setDraft((d) => ({ ...d, notes }))} />
+        <NoteArea id="contact-notes" rows={3} maxLength={2000} value={draft.notes} onChange={(notes) => set("notes", notes)} />
       </div>
-      {problem && (
-        <p className="text-sm text-danger" role="alert">
-          {problem.error === "generic" ? t.errors.generic : T.problems[problem.error]}{" "}
-          {"href" in problem && (
-            <Link href={problem.href} className="font-semibold underline">
-              {T.openCard}
-            </Link>
-          )}
-        </p>
-      )}
-      <div className="flex items-center gap-2">
-        <button type="submit" disabled={pending} className={`${buttonClass.primary} flex-1`}>
-          {pending && <Loader2 className="size-4 animate-spin" />}
-          {t.common.save}
-        </button>
-        {id && (
-          <button type="button" onClick={remove} disabled={pending} className={`${buttonClass.ghost} text-danger`} aria-label={T.delete} title={T.delete}>
-            <Trash2 className="size-4" />
-          </button>
+
+      {/* always in reach: a quick contact needs only the first fields */}
+      <div className="sticky -bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-2 border-t border-line bg-surface px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:-bottom-5 sm:-mb-5 sm:pb-4">
+        {problem && (
+          <p className="text-sm text-danger" role="alert">
+            {problem.error === "generic" ? t.errors.generic : problem.error === "link" ? fmt(T.problems.link, { network: SOCIAL_LABEL[problem.network] }) : T.problems[problem.error]}{" "}
+            {"href" in problem && (
+              <Link href={problem.href} className="font-semibold underline">
+                {T.openCard}
+              </Link>
+            )}
+          </p>
         )}
+        <div className="flex items-center gap-2">
+          <button type="submit" disabled={pending} className={`${buttonClass.primary} flex-1`}>
+            {pending && <Loader2 className="size-4 animate-spin" />}
+            {t.common.save}
+          </button>
+          {id && (
+            <button type="button" onClick={remove} disabled={pending} className={`${buttonClass.ghost} text-danger`} aria-label={T.delete} title={T.delete}>
+              <Trash2 className="size-4" />
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

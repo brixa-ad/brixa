@@ -3,9 +3,12 @@ import Link from "next/link";
 import { BookUser, FileUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { PartnerSearch } from "@/components/partners/PartnerSearch";
+import { Celebrations } from "@/components/phonebook/Celebrations";
 import { NewContact } from "@/components/phonebook/NewContact";
 import { PersonRow } from "@/components/phonebook/PersonRow";
 import { buttonClass } from "@/components/ui/form";
+import { getCelebrations } from "@/lib/celebrations-server";
+import { sofiaToday } from "@/lib/dates";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { getI18n } from "@/lib/i18n/server";
 import { CONTACT_CATEGORIES, DIRECTORY_KINDS, type Directory, type DirectoryKind } from "@/lib/phonebook";
@@ -29,8 +32,11 @@ export default async function PhonebookPage({ searchParams }: PageProps<"/phoneb
   const size = Number.isInteger(asked) && asked > PAGE ? Math.min(asked, MAX) : PAGE;
   const session = (await getSession())!;
   const supabase = await createClient();
-  const [{ t }, { data, error }] = await Promise.all([
+  const today = sofiaToday();
+  const [{ t, lang }, celebrations, { data, error }] = await Promise.all([
     getI18n(),
+    // while looking somebody up, only the list
+    q || kind !== "all" ? [] : getCelebrations(session, today, 8),
     supabase.rpc("phone_directory", { target_org: session.organizationId, search: q || null, kind, page_size: size }),
   ]);
   if (error) console.error("Loading the phone book failed:", error.message);
@@ -72,6 +78,7 @@ export default async function PhonebookPage({ searchParams }: PageProps<"/phoneb
         }
       />
       <PartnerSearch placeholder={T.search} />
+      <Celebrations people={celebrations} today={today} broker={session.fullName || session.email} lang={lang} t={t} />
       {filters.length > 1 && (
         <nav className="mt-4 flex gap-1.5 overflow-x-auto pb-0.5" aria-label={T.title}>
           {filters.map((f) => (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Building, History, Mail, Phone, Search } from "lucide-react";
 import { ContactButtons } from "@/components/ContactButtons";
+import { PersonSocials } from "@/components/phonebook/PersonSocials";
 import { PageHeader } from "@/components/PageHeader";
 import { ColleagueLog } from "@/components/partners/ColleagueLog";
 import { PartnerForm } from "@/components/partners/PartnerForm";
@@ -14,6 +15,7 @@ import { addDays, sofiaToday } from "@/lib/dates";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getSession } from "@/lib/session";
+import { parseSocials } from "@/lib/socials";
 import { createClient } from "@/lib/supabase/server";
 import { TASK_SELECT, byDue, personName, type TaskRow } from "@/lib/tasks";
 
@@ -30,7 +32,7 @@ export default async function PartnerPage({ params }: PageProps<"/partners/[id]"
   const supabase = await createClient();
   const [{ t, lang }, { data: partner }, { data: actRows }, { data: shareRows }, { data: searchRows }, { data: taskRows }] = await Promise.all([
     getI18n(),
-    supabase.from("partners").select("id, full_name, phone, email, agency, notes").eq("id", id).maybeSingle(),
+    supabase.from("partners").select("id, full_name, phone, email, agency, notes, socials").eq("id", id).maybeSingle(),
     supabase
       .from("activities")
       .select("id, type, note, occurred_at, person:profiles(full_name, email), property:properties(id, title)")
@@ -120,6 +122,7 @@ export default async function PartnerPage({ params }: PageProps<"/partners/[id]"
                 <ContactButtons phone={partner.phone} email={partner.email} />
               </div>
             )}
+            <PersonSocials source="partner" id={partner.id} phone={partner.phone} socials={parseSocials(partner.socials)} canEdit />
             {partner.notes && <p className="mt-4 whitespace-pre-line border-t border-line-soft pt-4 text-sm text-fg-2">{partner.notes}</p>}
           </Card>
 

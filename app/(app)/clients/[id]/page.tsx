@@ -10,6 +10,7 @@ import { ActivityEntry } from "@/components/client/ActivityEntry";
 import { QuickLog } from "@/components/client/QuickLog";
 import { ShareSearchDialog } from "@/components/client/ShareSearchDialog";
 import { ContactButtons } from "@/components/ContactButtons";
+import { PersonSocials } from "@/components/phonebook/PersonSocials";
 import { ProgramCard, type ClientProgram } from "@/components/program/ProgramCard";
 import { MonthlyNewsToggle } from "@/components/news/MonthlyNewsToggle";
 import { NewsHistory, NewsRow, type NewsItem, type SettledNewsItem } from "@/components/news/NewsList";
@@ -338,6 +339,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
                 />
               </div>
             )}
+            <PersonSocials source="client" id={client.id} phone={client.phone} socials={client.socials} canEdit={canEdit} />
 
             <dl className="mt-4 space-y-3 border-t border-line-soft pt-4 text-sm">
               <div className="flex items-center justify-between gap-4">

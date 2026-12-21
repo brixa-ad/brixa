@@ -2,13 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { normalizePhone } from "@/lib/phone";
-import { CONTACT_CATEGORIES, CONTACT_CLIENT_TYPES, type ContactCategory, type ContactClientType, type ContactInput } from "@/lib/phonebook";
+import {
+  CONTACT_CATEGORIES,
+  CONTACT_CLIENT_TYPES,
+  CONTACT_TEXTS,
+  isMonthDay,
+  type ContactCategory,
+  type ContactClientType,
+  type ContactInput,
+  type ContactText,
+} from "@/lib/phonebook";
+import { hasSocials, socialsFrom, type PersonSocial, type SocialDraft } from "@/lib/reach";
 import { getSession } from "@/lib/session";
+import type { Socials } from "@/lib/socials";
 import { createClient } from "@/lib/supabase/server";
+import { isValidEmail } from "@/lib/validation";
 
 export type ContactSaved =
   | { ok: true; id: string }
-  | { ok: false; error: "name" | "phone" | "duplicate" | "generic" }
+  | { ok: false; error: "name" | "phone" | "email" | "birthday" | "nameday" | "duplicate" | "generic" }
+  /** a network whose text isn't a link or a name */
+  | { ok: false; error: "link"; network: PersonSocial }
   /** already a client or a colleague: where they are */
   | { ok: false; error: "client" | "partner"; href: string };
 
@@ -21,7 +35,19 @@ export async function saveContact(id: string | null, input: ContactInput): Promi
   const name = input.full_name.trim();
   if (name.length < 2 || name.length > 120) return { ok: false, error: "name" };
   const phone = normalizePhone(input.phone);
-  if (!phone && !input.email.trim()) return { ok: false, error: "phone" };
+  if (input.email.trim() && !isValidEmail(input.email.trim())) return { ok: false, error: "email" };
+  const links = socialsFrom(input.socials);
+  if ("wrong" in links) return { ok: false, error: "link", network: links.wrong };
+  if (!phone && !normalizePhone(input.phone2) && !normalizePhone(input.chat_phone) && !input.email.trim() && !hasSocials(links.socials)) {
+    return { ok: false, error: "phone" };
+  }
+  const { birth_day, birth_month, birth_year, name_day, name_month } = input;
+  const noBirthday = birth_day === null && birth_month === null;
+  if (noBirthday ? birth_year !== null : birth_day === null || birth_month === null || !isMonthDay(birth_day, birth_month)) return { ok: false, error: "birthday" };
+  if (birth_year !== null && (!Number.isInteger(birth_year) || birth_year < 1900 || birth_year > new Date().getFullYear())) return { ok: false, error: "birthday" };
+  if (!(name_day === null && name_month === null) && (name_day === null || name_month === null || !isMonthDay(name_day, name_month))) {
+    return { ok: false, error: "nameday" };
+  }
   if (input.category && !CONTACT_CATEGORIES.includes(input.category)) return { ok: false, error: "generic" };
   const supabase = await createClient();
 
@@ -37,8 +63,20 @@ export async function saveContact(id: string | null, input: ContactInput): Promi
   const row = {
     full_name: name,
     phone: clean(input.phone, 40),
+    phone2: clean(input.phone2, 40),
+    chat_phone: clean(input.chat_phone, 40),
     email: clean(input.email, 200),
+    socials: links.socials,
     category: input.category,
+    birth_day,
+    birth_month,
+    birth_year,
+    name_day,
+    name_month,
+    ...(Object.fromEntries((Object.keys(CONTACT_TEXTS) as ContactText[]).map((key) => [key, clean(input[key], CONTACT_TEXTS[key])])) as Record<
+      ContactText,
+      string | null
+    >),
     notes: clean(input.notes, 2000),
   };
   const { data, error } = id
@@ -55,6 +93,30 @@ export async function saveContact(id: string | null, input: ContactInput): Promi
   }
   revalidatePath("/phonebook");
   return { ok: true, id: data.id };
+}
+
+/** The social networks of a client or a colleague (a contact's are saved with the contact). */
+export async function savePersonSocials(
+  source: "client" | "partner",
+  id: string,
+  draft: SocialDraft
+): Promise<{ ok: true; socials: Socials } | { ok: false; network: PersonSocial | null }> {
+  if (source !== "client" && source !== "partner") return { ok: false, network: null };
+  const links = socialsFrom(draft);
+  if ("wrong" in links) return { ok: false, network: links.wrong };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from(source === "client" ? "clients" : "partners")
+    .update({ socials: links.socials })
+    .eq("id", id)
+    .select("id");
+  if (error || !data?.length) {
+    console.error("Saving the social networks failed:", error?.message ?? "no row");
+    return { ok: false, network: null };
+  }
+  revalidatePath(source === "client" ? `/clients/${id}` : `/partners/${id}`);
+  revalidatePath("/phonebook");
+  return { ok: true, socials: links.socials };
 }
 
 /** What kind of person it is (null: none). */

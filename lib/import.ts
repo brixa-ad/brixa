@@ -69,7 +69,14 @@ function quotedPrintable(value: string) {
   return new TextDecoder().decode(new Uint8Array(bytes));
 }
 
-/** The phone's contacts (.vcf): name, phone(s), e-mail, note. */
+/** The phone file's columns a client has no field for: written in the client's note. */
+const VCF_EXTRA = ["Втори телефон", "Фирма", "Длъжност"];
+export const vcfExtra = (headers: string[], row: string[]) => VCF_EXTRA.map((h) => row[headers.indexOf(h)] ?? "").filter(Boolean).join(" · ");
+
+/** The network a link in the phone's contacts is of. */
+const networkOf = (link: string) => (/facebook\.com|fb\.com/i.test(link) ? "facebook" : /instagram\.com/i.test(link) ? "instagram" : null);
+
+/** The phone's contacts (.vcf): name, phones, e-mail, note, work, birthday, Facebook and Instagram. */
 export function parseVcf(text: string): unknown[][] {
   // folded lines: a line starting with a space continues the one before; "=" at the end, too (quoted-printable)
   const lines = text
@@ -77,8 +84,8 @@ export function parseVcf(text: string): unknown[][] {
     .replace(/=\n/g, "")
     .replace(/\n[ \t]/g, "")
     .split("\n");
-  const rows: unknown[][] = [["Име", "Телефон", "Имейл", "Бележка"]];
-  let card: { name: string; phones: string[]; email: string; note: string; org: string } | null = null;
+  const rows: unknown[][] = [["Име", "Телефон", "Имейл", "Бележка", ...VCF_EXTRA, "Рожден ден", "Facebook", "Instagram"]];
+  let card: { name: string; phones: string[]; email: string; note: string; org: string; job: string; born: string; facebook: string; instagram: string } | null = null;
   for (const line of lines) {
     const colon = line.indexOf(":");
     if (colon < 0) continue;
@@ -88,7 +95,7 @@ export function parseVcf(text: string): unknown[][] {
     if (key.includes("QUOTED-PRINTABLE")) value = quotedPrintable(value);
     value = value.replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/gi, " ");
     const field = key.split(";")[0];
-    if (field === "BEGIN") card = { name: "", phones: [], email: "", note: "", org: "" };
+    if (field === "BEGIN") card = { name: "", phones: [], email: "", note: "", org: "", job: "", born: "", facebook: "", instagram: "" };
     else if (!card) continue;
     else if (field === "FN") card.name = value;
     else if (field === "N" && !card.name) card.name = value.split(";").slice(0, 2).reverse().filter(Boolean).join(" ");
@@ -96,9 +103,18 @@ export function parseVcf(text: string): unknown[][] {
     else if (field === "EMAIL" && !card.email) card.email = value;
     else if (field === "NOTE") card.note = value;
     else if (field === "ORG") card.org = value.replace(/;/g, " ").trim();
-    else if (field === "END") {
-      const extra = [card.phones.slice(1).join(", "), card.org, card.note].filter(Boolean).join(" · ");
-      if (card.name || card.phones.length) rows.push([card.name || card.phones[0], card.phones[0] ?? "", card.email, extra]);
+    else if (field === "TITLE") card.job = value;
+    else if (field === "BDAY") card.born = value;
+    else if (field === "URL" || field === "X-SOCIALPROFILE") {
+      const link = value.replace(/\\:/g, ":");
+      const network = networkOf(link);
+      if (network && /^https?:/i.test(link) && !card[network]) card[network] = link;
+    } else if (field === "END") {
+      // a third phone and on: in the note
+      const note = [card.phones.slice(2).join(", "), card.note].filter(Boolean).join(" · ");
+      if (card.name || card.phones.length) {
+        rows.push([card.name || card.phones[0], card.phones[0] ?? "", card.email, note, card.phones[1] ?? "", card.org, card.job, card.born, card.facebook, card.instagram]);
+      }
       card = null;
     }
   }
@@ -113,6 +129,12 @@ export type FieldKey =
   | "last_name"
   | "phone"
   | "email"
+  | "phone2"
+  | "company"
+  | "job"
+  | "birthday"
+  | "facebook"
+  | "instagram"
   | "types"
   | "client_class"
   | "notes"
@@ -152,7 +174,13 @@ export const FIELDS: Record<ImportKind, { key: FieldKey; words: string[] }[]> = 
     { key: "last_name", words: ["фамилия", "презиме и фамилия", "last name", "surname"] },
     { key: "phone", words: ["телефон", "тел", "gsm", "мобилен", "мобилен телефон", "phone", "mobile", "tel"] },
     { key: "email", words: ["имейл", "email", "e-mail", "ел поща", "поща", "mail"] },
-    { key: "notes", words: ["бележка", "бележки", "коментар", "коментари", "фирма", "notes", "note", "comment", "company"] },
+    { key: "phone2", words: ["втори телефон", "телефон 2", "друг телефон", "second phone", "phone 2", "other phone"] },
+    { key: "company", words: ["фирма", "компания", "организация", "company", "organization"] },
+    { key: "job", words: ["длъжност", "професия", "позиция", "job title", "job", "position"] },
+    { key: "birthday", words: ["рожден ден", "дата на раждане", "роден", "рождена дата", "birthday", "birth date", "date of birth"] },
+    { key: "facebook", words: ["facebook", "фейсбук", "fb"] },
+    { key: "instagram", words: ["instagram", "инстаграм", "ig"] },
+    { key: "notes", words: ["бележка", "бележки", "коментар", "коментари", "notes", "note", "comment"] },
   ],
   properties: [
     { key: "subtype", words: ["вид имот", "тип имот", "вид", "тип", "имот", "type", "property type"] },
@@ -296,6 +324,23 @@ export function floorOf(text: string): { floor: number | null; total: number | n
   if (m) return { floor: Number(m[1]), total: Number(m[2]) };
   const n = text.match(/-?\d+/);
   return { floor: n ? Number(n[0]) : null, total: null };
+}
+
+/** "12.06.1985", "1985-06-12", "--0612", "12.06" → the day, the month and (when it's told) the year. */
+export function birthdayOf(text: string): { day: number; month: number; year: number | null } | null {
+  const s = text.trim();
+  let y = "";
+  let m = "";
+  let d = "";
+  let hit = s.match(/^(\d{4})-?(\d{2})-?(\d{2})(?!\d)/);
+  if (hit) [, y, m, d] = hit;
+  else if ((hit = s.match(/^--(\d{2})-?(\d{2})/))) [, m, d] = hit;
+  else if ((hit = s.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{4}))?(?!\d)/))) [, d, m, y = ""] = hit;
+  else return null;
+  const [day, month, year] = [Number(d), Number(m), Number(y)];
+  if (month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(2000, month, 0)).getUTCDate()) return null;
+  // an iPhone writes 1604 when the year isn't known
+  return { day, month, year: year >= 1900 && year <= new Date().getFullYear() ? year : null };
 }
 
 export const yesOf = (text: string) => /^(да|yes|y|1|x|true|✓|ексклузив)/i.test(text.trim());

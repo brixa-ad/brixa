@@ -4,6 +4,7 @@ import { LOAN_STATES, emptySearch, type FinancingInput, type OfferInput, type Se
 import { fetchAllSettlements, getMyPeople } from "./lookups";
 import { CURRENCIES, isOneOf, type ClientClass, type ClientStage, type ClientType } from "./options";
 import type { Decider, Timeline } from "./client-validation";
+import type { Socials } from "./socials";
 import { createClient } from "./supabase/server";
 import type { Category, Feature, Member, Region, Settlement, Subtype } from "./types";
 
@@ -86,6 +87,7 @@ export type ClientDetail = {
   notes: string | null;
   birth_day: number | null;
   birth_month: number | null;
+  socials: Socials | null;
   /** when the next contact is due (null: free contact, closed deal or lost) */
   follow_up_at: string | null;
   /** BRIXA writes follow-up messages for this client (they wait on the client's page) */
@@ -129,7 +131,7 @@ export const getClient = cache(async (id: string): Promise<ClientDetail | null> 
     .from("clients")
     .select(
       `id, organization_id, responsible_broker_id, full_name, phone, email, types, client_class, source, referrer, stage,
-      notes, birth_day, birth_month, follow_up_at, auto_follow_up, timeline, decider, motive, created_at, updated_at,
+      notes, birth_day, birth_month, socials, follow_up_at, auto_follow_up, timeline, decider, motive, created_at, updated_at,
       broker:profiles!clients_responsible_broker_id_fkey(full_name, email, avatar_path),
       search:client_searches(*),
       offer:client_offers(*),
