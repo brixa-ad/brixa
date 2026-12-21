@@ -120,7 +120,7 @@ export function AgencySettingsForm({
         {field("name", values.kind === "solo" ? t.agency.nameSolo : t.agency.name, { maxLength: 120 })}
         {field("phone", t.agency.phone, { type: "tel", maxLength: 40 })}
         {field("email", t.agency.email, { type: "email", maxLength: 200 })}
-        {field("website", t.agency.website, { maxLength: 200, placeholder: "yavlena.bg" })}
+        {field("website", t.agency.website, { maxLength: 200, placeholder: solo ? "ivan-petrov.bg" : "yavlena.bg" })}
         {field("city", t.auth.city, { maxLength: 80 })}
         {field("address", t.agency.address, { maxLength: 300 })}
       </div>

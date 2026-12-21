@@ -29,6 +29,7 @@ const personalTexts: Record<Lang, Texts<Dictionary>> = {
     site: {
       aboutPlaceholder: "Няколко думи за вас…",
       settingsHint: "Сайт с всичките ви активни обяви и форма „Потърсете ме“ — запитванията стават ваши клиенти.",
+      addressHint: "Малки латински букви, цифри и тире — напр. ivan-petrov.",
     },
     business: {
       private: "Само ти виждаш тази страница.",
@@ -113,6 +114,7 @@ const personalTexts: Record<Lang, Texts<Dictionary>> = {
     site: {
       aboutPlaceholder: "A few words about you…",
       settingsHint: "A website with all your active listings and a “call me back” form — inquiries become your clients.",
+      addressHint: "Lowercase letters, digits and dashes — e.g. ivan-petrov.",
     },
     business: {
       private: "Only you see this page.",

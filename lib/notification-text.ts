@@ -1,6 +1,7 @@
 import { formatDate, formatPrice } from "./format";
 import { levelName, periodLabel } from "./academy";
 import { fmt, type Dictionary, type Lang } from "./i18n/dictionaries";
+import { PERSONAL } from "./personal";
 
 export type NotificationData = {
   title?: string;
@@ -219,8 +220,8 @@ export function notificationText(type: string, data: NotificationData, t: Dictio
           : "",
         data.steps ? fmt(t.notifications.morning_steps, { count: data.steps }) : "",
       ].filter(Boolean);
-      // a leader: the team's morning in the same word
-      const team = [
+      // a leader: the team's morning in the same word (working alone, the old ones keep only their own part)
+      const team = PERSONAL ? [] : [
         data.team_tasks ? fmt(data.team_names ? t.notifications.morning_team_tasks_names : t.notifications.morning_team_tasks, { count: data.team_tasks, names: data.team_names ?? "" }) : "",
         data.team_followups ? fmt(t.notifications.morning_team_followups, { count: data.team_followups }) : "",
         data.team_steps ? fmt(t.notifications.morning_team_steps, { count: data.team_steps }) : "",
