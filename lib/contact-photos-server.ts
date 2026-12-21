@@ -15,7 +15,8 @@ export async function storeContactPhoto(supabase: SupabaseClient, userId: string
   // a JPEG begins with FF D8 FF
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: "image/jpeg", cacheControl: "31536000" });
+  // kept by browsers and the network no longer than a link to it works: a deleted photo doesn't stay around
+  const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: "image/jpeg", cacheControl: String(SIGNED_URL_SECONDS) });
   if (error) {
     console.error("Keeping a contact's photo failed:", error.message);
     return null;
