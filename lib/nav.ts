@@ -16,6 +16,7 @@ export const NAV_KEYS = [
   "colleaguesProperties",
   "offMarketProperties",
   "openHouses",
+  "phonebook",
   "clients",
   "buyers",
   "sellers",
@@ -66,6 +67,7 @@ export const NAV_HREF: Record<NavKey, string> = {
   colleaguesProperties: "/properties?view=colleagues",
   offMarketProperties: "/properties?view=offmarket",
   openHouses: "/open-houses",
+  phonebook: "/phonebook",
   clients: "/clients",
   // the clients by what they do (one list, filtered)
   buyers: "/clients?type=buyer",
@@ -101,7 +103,7 @@ export const NAV_HREF: Record<NavKey, string> = {
  * The menu: eight sections (each with its pages, shown as tabs on top) and a few single places.
  * A section leads to the first of its pages the person may open.
  */
-export const MENU_KEYS = ["home", "day", "clients", "properties", "deals", "documents", "chat", "insights", "path", "academy", "team", "brix", "notifications", "profile", "settings"] as const;
+export const MENU_KEYS = ["home", "day", "phonebook", "clients", "properties", "deals", "documents", "chat", "insights", "path", "academy", "team", "brix", "notifications", "profile", "settings"] as const;
 export type MenuKey = (typeof MENU_KEYS)[number];
 
 /**
@@ -112,6 +114,7 @@ export type MenuKey = (typeof MENU_KEYS)[number];
 export const MENU_TABS: Record<MenuKey, NavKey[][]> = {
   home: [["home"]],
   day: [["tasks"], ["calendar"]],
+  phonebook: [["phonebook"]],
   clients: [["clients", "buyers", "sellers", "tenants", "landlords"], ["followup"], ["coldContacts", "contacts"], ["partners", "partnerSearches"]],
   properties: [["myProperties", "offMarketProperties", "soldProperties", "withdrawnProperties"], ["colleaguesProperties"], ["openHouses"]],
   deals: [["deals"], ["closedDeals"]],

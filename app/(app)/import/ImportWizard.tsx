@@ -26,11 +26,13 @@ import {
   type Member,
   type Table,
 } from "@/lib/import";
+import { CONTACT_CATEGORIES } from "@/lib/phonebook";
 import { runImport, type ImportResult } from "./actions";
 
 type Subtype = { code: string; name: string };
 const CLIENT_TYPES = ["buyer", "seller", "tenant", "landlord", "investor"] as const;
-const BATCH = { clients: 300, properties: 100 } as const;
+const BATCH = { clients: 300, properties: 100, contacts: 300 } as const;
+const LIST = { clients: "/clients", properties: "/properties?view=mine", contacts: "/phonebook" } as const;
 
 /** Read the chosen file into a table (Excel, CSV in UTF-8 or Windows-1251, or phone contacts). */
 async function readFile(file: File): Promise<{ table: Table; contacts: boolean } | "old" | null> {
@@ -71,6 +73,7 @@ export function ImportWizard({
   const [table, setTable] = useState<Table | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<FieldKey, number>>>({});
   const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]>("buyer");
+  const [category, setCategory] = useState("");
   const [subtype, setSubtype] = useState("");
   const [operation, setOperation] = useState<"sale" | "rent">("sale");
   const [town, setTown] = useState(defaultTown);
@@ -90,7 +93,8 @@ export function ImportWizard({
     const read = await readFile(file);
     if (read === "old") return setProblem(T.oldXls);
     if (!read || read.table.rows.length === 0) return setProblem(T.unreadable);
-    const nextKind = read.contacts ? "clients" : kind;
+    // the phone's contacts are people to call, not clients (the buttons above can still say clients)
+    const nextKind = read.contacts ? "contacts" : kind;
     setKind(nextKind);
     setFileName(file.name);
     setTable(read.table);
@@ -105,10 +109,14 @@ export function ImportWizard({
       const get = (key: FieldKey) => (mapping[key] !== undefined ? (row[mapping[key]!] ?? "").trim() : "");
       const broker_id = brokerOf(get("broker"), members);
       const line = i + 2;
-      if (kind === "clients") {
+      if (kind !== "properties") {
         const full_name = [get("full_name"), get("last_name")].filter(Boolean).join(" ");
         const phone = get("phone");
         if (!full_name && !phone) return;
+        if (kind === "contacts") {
+          out.push({ line, full_name: full_name || phone, phone, email: get("email"), notes: get("notes"), category });
+          return;
+        }
         const types = clientTypesOf(get("types"));
         out.push({
           line,
@@ -149,7 +157,7 @@ export function ImportWizard({
       }
     });
     return out;
-  }, [table, mapping, kind, members, clientType, subtype, operation, town]);
+  }, [table, mapping, kind, members, clientType, category, subtype, operation, town]);
 
   async function run() {
     const total = rows.length;
@@ -172,7 +180,7 @@ export function ImportWizard({
     setResult(all);
   }
 
-  const reason = (r: string) => (r === "name" || r === "type" ? T.reasons[r] : T.reasons.other);
+  const reason = (r: string) => (r === "name" || r === "type" || r === "phone" ? T.reasons[r] : T.reasons.other);
   const memberName = (id: unknown) => members.find((m) => m.id === id)?.name ?? T.noBroker;
   const subtypeName = (code: unknown) => subtypes.find((s) => s.code === code)?.name ?? "—";
 
@@ -203,8 +211,8 @@ export function ImportWizard({
           </ul>
         )}
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href={kind === "clients" ? "/clients" : "/properties?view=mine"} className={buttonClass.primary}>
-            {kind === "clients" ? T.toClients : T.toProperties}
+          <Link href={LIST[kind]} className={buttonClass.primary}>
+            {{ clients: T.toClients, properties: T.toProperties, contacts: T.toContacts }[kind]}
           </Link>
           <button
             type="button"
@@ -231,7 +239,7 @@ export function ImportWizard({
         <Card>
           <p className="text-sm font-semibold">{T.what}</p>
           <div className="mt-2 inline-flex rounded-xl border border-line bg-canvas/40 p-1">
-            {(["clients", "properties"] as const).map((k) => (
+            {(["contacts", "clients", "properties"] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -305,7 +313,7 @@ export function ImportWizard({
               })}
             </div>
 
-            <p className="mt-6 text-sm font-semibold">{T.defaults}</p>
+            <p className="mt-6 text-sm font-semibold">{kind === "contacts" ? T.contactsDefaults : T.defaults}</p>
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {kind === "clients" ? (
                 <label className={labelClass}>
@@ -314,6 +322,18 @@ export function ImportWizard({
                     {CLIENT_TYPES.map((c) => (
                       <option key={c} value={c}>
                         {t.options.clientType[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : kind === "contacts" ? (
+                <label className={labelClass}>
+                  {T.defaultCategory}
+                  <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputClass} mt-1`}>
+                    <option value="">{t.phonebook.noCategory}</option>
+                    {CONTACT_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {t.phonebook.categories[c]}
                       </option>
                     ))}
                   </select>
@@ -355,7 +375,14 @@ export function ImportWizard({
                 <tbody className="divide-y divide-line-soft">
                   {preview.map((r) => (
                     <tr key={String(r.line)}>
-                      {kind === "clients" ? (
+                      {kind === "contacts" ? (
+                        <>
+                          <td className="py-2 pr-3 font-medium">{String(r.full_name)}</td>
+                          <td className="py-2 pr-3 text-muted">{String(r.phone ?? "")}</td>
+                          <td className="py-2 pr-3 text-muted">{String(r.email ?? "")}</td>
+                          <td className="max-w-60 truncate py-2 text-muted">{String(r.notes ?? "")}</td>
+                        </>
+                      ) : kind === "clients" ? (
                         <>
                           <td className="py-2 pr-3 font-medium">{String(r.full_name)}</td>
                           <td className="py-2 pr-3 text-muted">{String(r.phone ?? "")}</td>
@@ -398,8 +425,14 @@ export function ImportWizard({
             <li>{T.howSheets}</li>
             <li>{T.howPhone}</li>
             <li>{T.howCrm}</li>
-            <li>{T.brokerHint}</li>
-            <li>{T.onceHint}</li>
+            {kind === "contacts" ? (
+              <li>{T.contactsHint}</li>
+            ) : (
+              <>
+                <li>{T.brokerHint}</li>
+                <li>{T.onceHint}</li>
+              </>
+            )}
           </ul>
         </Card>
       </aside>

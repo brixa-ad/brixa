@@ -42,6 +42,7 @@ const PARTS: Part[] = [
   { table: "tasks", sheet: "Задачи", order: "id", org: true },
   { table: "activities", sheet: "История на контактите", order: "id", org: true },
   { table: "contact_programs", sheet: "Програми за контакт", order: "id", org: true },
+  { table: "phonebook", sheet: "Контакти", order: "id", org: true },
   { table: "partners", sheet: "Колеги", order: "id", org: true },
   { table: "partner_searches", sheet: "Търсения на колеги", order: "id", org: true },
   { table: "open_houses", sheet: "Отворени врати", order: "id", org: true },

@@ -27,7 +27,7 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
     <>
       <PageHeader title={t.importer.title} subtitle={t.importer.subtitle} />
       <ImportWizard
-        initialKind={params.what === "properties" ? "properties" : "clients"}
+        initialKind={params.what === "properties" || params.what === "contacts" ? params.what : "clients"}
         members={members.map((m) => ({ id: m.profile_id, name: m.full_name || m.email, email: m.email }))}
         defaultTown={(org?.city as string | null) ?? ""}
         subtypes={(subtypes ?? []).map((s) => ({ code: s.code as string, name: localName(s as { name: string; name_en: string | null }, lang) }))}

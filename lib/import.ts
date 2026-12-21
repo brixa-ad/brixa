@@ -1,9 +1,9 @@
-// Bringing clients and listings in from a table: reading CSV and phone contacts (.vcf),
+// Bringing clients, listings and contacts in from a table: reading CSV and phone contacts (.vcf),
 // finding which column is which, and turning each row into what the database takes.
 // (Excel .xlsx is read with read-excel-file in the browser.)
 
 export type Table = { headers: string[]; rows: string[][] };
-export type ImportKind = "clients" | "properties";
+export type ImportKind = "clients" | "properties" | "contacts";
 
 /** A cell as text: dates as 2026-10-07, numbers as they are. */
 export function cellText(value: unknown): string {
@@ -82,7 +82,8 @@ export function parseVcf(text: string): unknown[][] {
   for (const line of lines) {
     const colon = line.indexOf(":");
     if (colon < 0) continue;
-    const key = line.slice(0, colon).toUpperCase();
+    // an iPhone names some lines "item1.TEL"
+    const key = line.slice(0, colon).toUpperCase().replace(/^[\w-]+\./, "");
     let value = line.slice(colon + 1).trim();
     if (key.includes("QUOTED-PRINTABLE")) value = quotedPrintable(value);
     value = value.replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/gi, " ");
@@ -144,6 +145,14 @@ export const FIELDS: Record<ImportKind, { key: FieldKey; words: string[] }[]> = 
     { key: "client_class", words: ["клас", "class", "рейтинг", "приоритет"] },
     { key: "notes", words: ["бележка", "бележки", "коментар", "коментари", "търси", "notes", "note", "comment"] },
     { key: "broker", words: ["брокер", "агент", "отговорник", "отговорен брокер", "broker", "agent", "owner"] },
+  ],
+  // the phone book: people who aren't clients
+  contacts: [
+    { key: "full_name", words: ["име и фамилия", "имена", "име", "контакт", "name", "full name", "first name"] },
+    { key: "last_name", words: ["фамилия", "презиме и фамилия", "last name", "surname"] },
+    { key: "phone", words: ["телефон", "тел", "gsm", "мобилен", "мобилен телефон", "phone", "mobile", "tel"] },
+    { key: "email", words: ["имейл", "email", "e-mail", "ел поща", "поща", "mail"] },
+    { key: "notes", words: ["бележка", "бележки", "коментар", "коментари", "фирма", "notes", "note", "comment", "company"] },
   ],
   properties: [
     { key: "subtype", words: ["вид имот", "тип имот", "вид", "тип", "имот", "type", "property type"] },

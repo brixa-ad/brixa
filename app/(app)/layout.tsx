@@ -79,7 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
           {/* Phones use the bottom tab bar instead. */}
           <div className="hidden md:block">
-            <NavLinks sections={menu.filter((m) => ["home", "day", "clients", "properties", "deals", "insights"].includes(m.key))} />
+            <NavLinks sections={menu.filter((m) => ["home", "day", "phonebook", "clients", "properties", "deals", "insights"].includes(m.key))} />
           </div>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -109,7 +109,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               className="flex items-center gap-2 rounded-lg p-1 transition hover:bg-raised md:pr-2"
             >
               <Avatar path={session.avatarPath} name={displayName} size="sm" />
-              <div className="hidden leading-tight md:block">
+              <div className="hidden leading-tight xl:block">
                 <p className="max-w-40 truncate text-sm font-medium">{displayName}</p>
                 <p className="max-w-48 truncate text-xs text-muted">{place}</p>
               </div>
