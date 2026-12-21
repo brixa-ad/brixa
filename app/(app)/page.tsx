@@ -283,14 +283,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
-      {!showDay && <GameIntro userId={session.userId} level={me?.level.index ?? 0} />}
-      <PushBanner />
-      {brixReady && <TellBrix />}
-
       {/* ---- the calls: one tap after each, always at hand ---- */}
       <Card className="p-4! sm:p-5!">
         <CallCounter label={t.game.callsToday} note={callRow.note} done={callRow.done} target={callRow.target} quick={missionData.calls.quick} />
       </Card>
+
+      {!showDay && <GameIntro userId={session.userId} level={me?.level.index ?? 0} />}
+      <PushBanner />
+      {brixReady && <TellBrix />}
 
       {/* ---- today: what to do now ---- */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
