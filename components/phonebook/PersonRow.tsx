@@ -123,7 +123,7 @@ function ContactDialog({ person, onClose }: { person: Person; onClose: () => voi
           id={person.id}
           onChanged={() => (changed.current = true)}
           initial={contactInput({ ...person, category })}
-          onDone={close}
+          onDone={() => close()}
         />
       </Modal>
     );

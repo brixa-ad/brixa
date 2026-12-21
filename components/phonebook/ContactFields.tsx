@@ -51,7 +51,8 @@ export function ContactFields({
 }: {
   id: string | null;
   initial: ContactInput;
-  onDone: () => void;
+  /** saved (with the name it has now) or deleted */
+  onDone: (name?: string) => void;
   /** something was typed: closing the window would lose it */
   onChanged: () => void;
 }) {
@@ -66,7 +67,7 @@ export function ContactFields({
     setProblem(null);
     startTransition(async () => {
       const result = await saveContact(id, draft);
-      if (result.ok) onDone();
+      if (result.ok) onDone(draft.full_name.trim());
       else setProblem(result);
     });
   }

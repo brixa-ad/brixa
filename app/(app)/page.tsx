@@ -15,6 +15,7 @@ import { FirstSteps } from "@/components/home/FirstSteps";
 import { SampleBanner } from "@/components/SampleData";
 import { TrialBanner } from "@/components/subscription/TrialBanner";
 import { TodayWindow } from "@/components/home/TodayWindow";
+import { NewContact } from "@/components/phonebook/NewContact";
 import { PushBanner } from "@/components/push/PushBanner";
 import { TemperatureItem } from "@/components/signals/SignalRows";
 import { TaskItem } from "@/components/task/TaskItem";
@@ -88,7 +89,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     countTemperatures(supabase, session.organizationId, session.userId, ["cooling", "cold"]),
   ]);
   const agency = await getAgency(session.organizationId);
-  const firstSteps = await getFirstSteps(session, Boolean(agency?.logoPath));
+  // the checklist for a new agency; working alone there is none
+  const firstSteps = PERSONAL ? null : await getFirstSteps(session, Boolean(agency?.logoPath));
   // Brix's plan (written on the first visit of the day, when the AI key is set)
   const brixReady = Boolean(process.env.ANTHROPIC_API_KEY);
   const { data: brief } = brixReady
@@ -239,12 +241,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </div>
       )}
 
-      {/* ---- the greeting ---- */}
-      <header className="lg:flex lg:flex-row-reverse lg:items-baseline lg:justify-end lg:gap-3">
-        <p className="text-sm font-medium capitalize text-muted">{dateLabel}</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl lg:mt-0 lg:text-2xl">
-          {fmt(t.home.hello, { name: firstName })} <span aria-hidden>👋</span>
-        </h1>
+      {/* ---- the greeting, and somebody new on the phone: written down in one tap ---- */}
+      <header className="space-y-4 lg:flex lg:items-center lg:justify-between lg:gap-4 lg:space-y-0">
+        <div className="lg:flex lg:flex-row-reverse lg:items-baseline lg:gap-3">
+          <p className="text-sm font-medium capitalize text-muted">{dateLabel}</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl lg:mt-0 lg:text-2xl">
+            {fmt(t.home.hello, { name: firstName })} <span aria-hidden>👋</span>
+          </h1>
+        </div>
+        <NewContact quick />
       </header>
 
       {!showDay && <GameIntro userId={session.userId} level={me?.level.index ?? 0} />}
