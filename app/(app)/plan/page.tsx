@@ -11,6 +11,7 @@ import { STREAK_POINTS, levelFor } from "@/lib/game";
 import { getMissions, getPlanInputs, getPlayers, type Player } from "@/lib/game-server";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { getI18n } from "@/lib/i18n/server";
+import { getCommissionDefaults } from "@/lib/lookups";
 import { getSession } from "@/lib/session";
 import { getMyDay } from "@/lib/tasks";
 
@@ -23,11 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PlanPage() {
   const session = (await getSession())!;
   const today = sofiaToday();
-  const [{ t, lang }, players, inputs, day] = await Promise.all([
+  const [{ t, lang }, players, inputs, day, commission] = await Promise.all([
     getI18n(),
     getPlayers(session.organizationId, today),
     getPlanInputs(session, today),
     getMyDay(session.userId, today),
+    getCommissionDefaults(session.organizationId),
   ]);
   const me: Player = players.get(session.userId) ?? {
     profileId: session.userId,
@@ -86,9 +88,12 @@ export default async function PlanPage() {
             goal: inputs.goal,
             managerTarget: inputs.managerTarget,
             bigWhy: inputs.bigWhy,
-            earned: inputs.earned,
+            share: inputs.share,
+            commissions: inputs.commissions,
+            salePercent: commission.salePercent,
             rates: inputs.rates,
             workDaysLeft: inputs.workDaysLeft,
+            yearWorkDays: inputs.yearWorkDays,
           }}
         />
 

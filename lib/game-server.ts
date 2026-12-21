@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { defaultShare } from "./business";
 import { addDays, sofiaDay } from "./dates";
 import {
   DEFAULT_MISSIONS,
@@ -87,7 +88,7 @@ export const getPlayers = cache(async (organizationId: string, today: string): P
 
 export type Rate = { value: number; source: RateSource };
 
-/** Everything the business plan starts from: the goal, what's earned, and the broker's own rates. */
+/** Everything the business plan starts from: the goal and what's earned (the broker's own money: their share of the commissions), and their rates. */
 export async function getPlanInputs(session: SessionContext, today: string) {
   const supabase = await createClient();
   const me = session.userId;
@@ -98,8 +99,9 @@ export async function getPlanInputs(session: SessionContext, today: string) {
   const since = yearAgo < yearStart ? yearAgo : yearStart;
   const yearAgoTs = `${yearAgo}T00:00:00Z`;
 
-  const [plan, goals, won, calls, viewings, listings, agency] = await Promise.all([
+  const [plan, finance, goals, won, calls, viewings, listings, agency] = await Promise.all([
     supabase.from("broker_plans").select("yearly_goal, big_why").eq("profile_id", me).maybeSingle(),
+    supabase.from("broker_finance").select("commission_share").eq("profile_id", me).maybeSingle(),
     supabase
       .from("broker_goals")
       .select("daily_calls, daily_viewings, daily_listings, yearly_target")
@@ -170,7 +172,10 @@ export async function getPlanInputs(session: SessionContext, today: string) {
 
   const managerTarget = Number(goals.data?.yearly_target ?? 0);
   const ownGoal = plan.data?.yearly_goal === null || plan.data?.yearly_goal === undefined ? null : Number(plan.data.yearly_goal);
-  const goal = ownGoal ?? (managerTarget > 0 ? managerTarget : null);
+  // the manager's target is in whole commissions, the plan's goal in the broker's own money
+  const share = finance.data ? Number(finance.data.commission_share) : defaultShare(session.solo);
+  const goal = ownGoal ?? (managerTarget > 0 ? Math.round((managerTarget * share) / 100) : null);
+  const commissions = deals.filter((d) => d.day >= yearStart).reduce((s, d) => s + d.commission, 0);
 
   return {
     goal,
@@ -178,8 +183,13 @@ export async function getPlanInputs(session: SessionContext, today: string) {
     ownGoal,
     managerTarget,
     bigWhy: plan.data?.big_why ?? null,
-    earned: deals.filter((d) => d.day >= yearStart).reduce((s, d) => s + d.commission, 0),
+    /** my part of the commission, % (the same as in My business) */
+    share,
+    /** the whole commission of my deals this year, and my part of it */
+    commissions,
+    earned: (commissions * share) / 100,
     rates,
+    yearWorkDays: workingDays(yearStart, `${year}-12-31`),
     workDaysLeft: workingDays(today, `${year}-12-31`),
     managerDaily: {
       calls: goals.data?.daily_calls ?? 0,
@@ -221,7 +231,7 @@ export async function getMissions(session: SessionContext, today: string, inputs
   ]);
   const inWeek = (iso: string) => sofiaDay(iso) >= monday;
 
-  const plan = inputs.goal !== null ? planNumbers(inputs.goal, inputs.earned, rateValues(inputs), inputs.workDaysLeft) : null;
+  const plan = inputs.goal !== null && inputs.earned < inputs.goal ? planNumbers(inputs.goal, rateValues(inputs), inputs.share, inputs.yearWorkDays) : null;
   const target = (manager: number, fromPlan: number | undefined, fallback: number) =>
     manager > 0 ? { value: manager, source: "manager" as const } : fromPlan ? { value: fromPlan, source: "plan" as const } : { value: fallback, source: "default" as const };
 

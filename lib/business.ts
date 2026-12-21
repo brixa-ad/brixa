@@ -10,8 +10,10 @@ export type FinanceSettings = {
   budget: Partial<Record<ExpenseCategory, number>>;
 };
 
-export const DEFAULT_FINANCE: FinanceSettings = {
-  commissionShare: 100,
+/** The broker's part of the commission until they set it: agencies give 40–50%; a broker on their own keeps it all. */
+export const defaultShare = (solo: boolean) => (solo ? 100 : 45);
+
+export const DEFAULT_FINANCE: Omit<FinanceSettings, "commissionShare"> = {
   savingsPercent: 10,
   savingsGoal: null,
   savingsGoalName: "",

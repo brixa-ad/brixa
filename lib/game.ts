@@ -99,14 +99,15 @@ export const badgeCount = (stats: BadgeStats) => BADGE_KEYS.reduce((n, key) => n
 
 export type RateSource = "own" | "agency" | "default";
 export type PlanRates = {
-  /** what one deal brings (net, €) */
+  /** the whole commission of one deal (net of outside brokers, €) — the broker's share comes out of it */
   avgCommission: number;
   viewingsPerDeal: number;
   callsPerViewing: number;
   listingsPerDeal: number;
 };
 
-export const DEFAULT_RATES: PlanRates = { avgCommission: 3000, viewingsPerDeal: 10, callsPerViewing: 8, listingsPerDeal: 2 };
+/** To start with: 3% of a home for 150 000 €. */
+export const DEFAULT_RATES: PlanRates = { avgCommission: 4500, viewingsPerDeal: 10, callsPerViewing: 8, listingsPerDeal: 2 };
 
 /** Sensible bounds, so thin data can't produce nonsense. */
 export const RATE_LIMITS: Record<keyof PlanRates, [number, number]> = {
@@ -119,26 +120,42 @@ export const RATE_LIMITS: Record<keyof PlanRates, [number, number]> = {
 export const clampRate = (key: keyof PlanRates, value: number) =>
   Math.min(RATE_LIMITS[key][1], Math.max(RATE_LIMITS[key][0], value));
 
-/** From the goal to what it takes: the deals, the viewings, the listings and the calls, in total and per day / week / month. */
-export function planNumbers(goal: number, earned: number, rates: PlanRates, workDaysLeft: number) {
-  const remaining = Math.max(0, goal - earned);
-  const deals = Math.ceil(remaining / rates.avgCommission);
+/**
+ * From the goal to what it takes, at a steady pace over twelve months. The goal is the broker's own
+ * income; a deal brings them their share (%) of its commission. The pace doesn't depend on today's date:
+ * a year's goal squeezed into the days left of December asked for 14 deals a month and 117 viewings a week.
+ */
+export function planNumbers(goal: number, rates: PlanRates, share: number, yearWorkDays: number) {
+  const perDeal = (rates.avgCommission * Math.min(100, Math.max(1, share))) / 100;
+  const deals = Math.ceil(goal / perDeal);
   const viewings = Math.ceil(deals * rates.viewingsPerDeal);
   const calls = Math.ceil(viewings * rates.callsPerViewing);
   const listings = Math.ceil(deals * rates.listingsPerDeal);
-  const days = Math.max(1, workDaysLeft);
-  const weeks = Math.max(1, days / 5);
-  const months = Math.max(1, days / 21);
+  const days = Math.max(1, yearWorkDays);
+  const weeks = days / 5;
+  // to the nearest whole one: 6.02 viewings a week are 6, not 7
+  const pace = (n: number) => (n > 0 ? Math.max(1, Math.round(n)) : 0);
   return {
-    remaining,
+    /** what one deal brings the broker */
+    perDeal,
     deals,
     viewings,
     calls,
     listings,
-    perDay: { calls: Math.ceil(calls / days) },
-    perWeek: { viewings: Math.ceil(viewings / weeks), listings: Math.ceil(listings / weeks) },
-    perMonth: { deals: Math.ceil(deals / months), listings: Math.ceil(listings / months) },
+    perDay: { calls: pace(calls / days) },
+    perWeek: { viewings: pace(viewings / weeks), listings: pace(listings / weeks) },
+    perMonth: { income: goal / 12, deals: deals / 12, listings: listings / 12 },
   };
+}
+
+/** Fewer working days than this left (three months) and the year's goal can't be caught up any more. */
+export const CATCH_UP_DAYS = 63;
+
+/** Behind the goal with time left to catch up: the deals a month from now to the end of the year. Otherwise null. */
+export function catchUpDeals(goal: number, earned: number, plan: { perDeal: number; perMonth: { deals: number } }, workDaysLeft: number) {
+  if (workDaysLeft < CATCH_UP_DAYS || earned >= goal) return null;
+  const perMonth = Math.ceil((goal - earned) / plan.perDeal) / (workDaysLeft / 21);
+  return perMonth >= plan.perMonth.deals + 0.5 ? perMonth : null;
 }
 
 export type PlanNumbers = ReturnType<typeof planNumbers>;

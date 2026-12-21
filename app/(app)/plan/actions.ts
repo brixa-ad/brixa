@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
-/** Save my own goal for the year and why it matters (null goal = follow the manager's target). */
-export async function savePlan(goal: number | null, why: string): Promise<{ ok: boolean }> {
+/** Save my own goal for the year (null = follow the manager's target), why it matters, and my part of the commission (kept in My business). */
+export async function savePlan(goal: number | null, why: string, share: number): Promise<{ ok: boolean }> {
   const session = await getSession();
   if (!session) return { ok: false };
   if (goal !== null && (!Number.isFinite(goal) || goal < 0 || goal > 100_000_000)) return { ok: false };
+  if (!Number.isFinite(share) || share <= 0 || share > 100) return { ok: false };
   const bigWhy = String(why ?? "").trim();
   if (bigWhy.length > 500) return { ok: false };
 
@@ -27,7 +28,22 @@ export async function savePlan(goal: number | null, why: string): Promise<{ ok: 
     console.error("Saving the plan failed:", error.message);
     return { ok: false };
   }
+  // only the share: the rest of My business' settings stay as they are
+  const { error: shareError } = await supabase.from("broker_finance").upsert(
+    {
+      profile_id: session.userId,
+      organization_id: session.organizationId,
+      commission_share: Math.round(share * 100) / 100,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "profile_id" }
+  );
+  if (shareError) {
+    console.error("Saving my share of the commission failed:", shareError.message);
+    return { ok: false };
+  }
   revalidatePath("/plan");
+  revalidatePath("/business");
   revalidatePath("/");
   return { ok: true };
 }

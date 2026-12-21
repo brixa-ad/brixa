@@ -1,5 +1,5 @@
 import "server-only";
-import { EXPENSE_CATEGORIES, DEFAULT_FINANCE, type ExpenseCategory, type FinanceSettings } from "./business";
+import { EXPENSE_CATEGORIES, DEFAULT_FINANCE, defaultShare, type ExpenseCategory, type FinanceSettings } from "./business";
 import type { SessionContext } from "./session";
 import { createClient } from "./supabase/server";
 
@@ -59,7 +59,7 @@ export async function getBusiness(session: SessionContext, year: number, today: 
             .map(([key, value]) => [key, Number(value)])
         ),
       }
-    : DEFAULT_FINANCE;
+    : { ...DEFAULT_FINANCE, commissionShare: defaultShare(session.solo) };
 
   const share = settings.commissionShare / 100;
   const fees = (feesRes.data ?? []).map((f) => ({
