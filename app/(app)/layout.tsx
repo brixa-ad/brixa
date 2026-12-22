@@ -66,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/75 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6 xl:gap-6">
           <SideMenu
             sections={menu}
             name={displayName}
@@ -79,12 +79,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Logo />
           </Link>
 
-          {/* Phones use the bottom tab bar instead. */}
-          <div className="hidden md:block">
+          {/* Phones use the bottom tab bar instead. Never wider than the room left: the page must not scroll sideways. */}
+          <div className="hidden min-w-0 overflow-hidden md:block">
             <NavLinks sections={menu.filter((m) => ["home", "day", "phonebook", "clients", "properties", "deals", "insights"].includes(m.key))} />
           </div>
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 md:gap-2 xl:gap-3">
             {!session.solo && <ChatButton initial={typeof chatUnread === "number" ? chatUnread : 0} />}
             <Link
               href="/notifications"
@@ -100,15 +100,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               )}
             </Link>
             <ThemeToggle initialTheme={theme} />
-            {/* On phones the language switch lives on the profile page. */}
-            <div className="hidden sm:block">
+            {/* On phones the language switch lives on the profile page; on a narrower computer screen, in Settings (no room here). */}
+            <div className="hidden sm:block md:hidden xl:block">
               <LanguageToggle />
             </div>
 
             <Link
               href="/profile"
               title={t.profile.title}
-              className="flex items-center gap-2 rounded-lg p-1 transition hover:bg-raised md:pr-2"
+              className="flex items-center gap-2 rounded-lg p-1 transition hover:bg-raised xl:pr-2"
             >
               <Avatar path={session.avatarPath} name={displayName} size="sm" />
               <div className="hidden leading-tight xl:block">
