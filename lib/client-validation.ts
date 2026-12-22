@@ -4,11 +4,13 @@ import {
   CLIENT_STAGES,
   CLIENT_TYPES,
   CURRENCIES,
+  SELLER_STAGES,
   OFFERING_TYPES,
   SEEKING_TYPES,
   isOneOf,
   type ClientClass,
   type ClientStage,
+  type SellerStage,
   type ClientType,
   type Currency,
 } from "./options";
@@ -75,6 +77,8 @@ export type ClientInput = {
   /** who referred the client (a referral or an external broker) */
   referrer: string;
   stage: ClientStage;
+  /** the seller's or landlord's stage (offering clients) */
+  sellerStage: SellerStage;
   /** qualifying: when, who decides, why */
   timeline: Timeline | null;
   decider: Decider | null;
@@ -208,6 +212,7 @@ export function validateClient(input: ClientInput): ClientErrors {
   if (input.source !== null && !isOneOf(CLIENT_SOURCES, input.source)) errors.source = "invalid";
   if (input.referrer.trim().length > 120) errors.referrer = "tooLong";
   if (!isOneOf(CLIENT_STAGES, input.stage)) errors.stage = "invalid";
+  if (!isOneOf(SELLER_STAGES, input.sellerStage)) errors.sellerStage = "invalid";
   if (input.timeline !== null && !isOneOf(TIMELINES, input.timeline)) errors.timeline = "invalid";
   if (input.decider !== null && !isOneOf(DECIDERS, input.decider)) errors.decider = "invalid";
   if (input.motive.trim().length > MOTIVE_MAX) errors.motive = "tooLong";

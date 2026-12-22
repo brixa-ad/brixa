@@ -29,6 +29,7 @@ import {
   CLIENT_SOURCES,
   CLIENT_STAGES,
   CLIENT_TYPES,
+  SELLER_STAGES,
   type ClientClass,
   type ClientType,
 } from "@/lib/options";
@@ -352,17 +353,33 @@ export function ClientForm({
           </div>
 
           <div className="field-row">
-            <Field label={t.clients.stage} error={err("stage")}>
-              {(props) => (
-                <select {...props} value={draft.stage} onChange={(e) => set("stage", e.target.value as Draft["stage"])} className={inputClass}>
-                  {CLIENT_STAGES.map((stage) => (
-                    <option key={stage} value={stage}>
-                      {t.options.stage[stage]}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
+            {/* a client who only sells has the seller's stages; one who buys and sells has both */}
+            {(seeking || !offering) && (
+              <Field label={offering ? t.clients.stageBuyer : t.clients.stage} error={err("stage")}>
+                {(props) => (
+                  <select {...props} value={draft.stage} onChange={(e) => set("stage", e.target.value as Draft["stage"])} className={inputClass}>
+                    {CLIENT_STAGES.map((stage) => (
+                      <option key={stage} value={stage}>
+                        {t.options.stage[stage]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
+            {offering && (
+              <Field label={seeking ? t.clients.stageSeller : t.clients.stage} error={err("sellerStage")}>
+                {(props) => (
+                  <select {...props} value={draft.sellerStage} onChange={(e) => set("sellerStage", e.target.value as Draft["sellerStage"])} className={inputClass}>
+                    {SELLER_STAGES.map((stage) => (
+                      <option key={stage} value={stage}>
+                        {t.options.sellerStage[stage]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
             <Field label={t.clients.source} error={err("source")}>
               {(props) => (
                 <select {...props} value={draft.source ?? ""} onChange={(e) => set("source", e.target.value || null)} className={inputClass}>

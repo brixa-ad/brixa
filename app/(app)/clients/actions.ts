@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { hasFinancing, hasOffer, isOffering, isSeeking, validateClient, type ClientErrors, type ClientInput } from "@/lib/client-validation";
 import { dropContactPhoto } from "@/lib/contact-photos-server";
 import { parseEgn } from "@/lib/egn";
-import { CLIENT_STAGES, isOneOf } from "@/lib/options";
+import { CLIENT_STAGES, SELLER_STAGES, isOneOf } from "@/lib/options";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,6 +59,8 @@ async function prepare(input: ClientInput, clientId: string | null) {
     source: input.source,
     referrer: hasReferrer(input.source) ? input.referrer.trim() || null : null,
     stage: input.stage,
+    // a client who stops selling keeps the seller stage they had
+    ...(isOffering(input.types) ? { seller_stage: input.sellerStage } : {}),
     timeline: input.timeline,
     decider: input.decider,
     motive: input.motive.trim() || null,
@@ -262,6 +264,15 @@ export async function setClientStage(id: string, stage: string) {
   if (!isOneOf(CLIENT_STAGES, stage)) return { ok: false };
   const supabase = await createClient();
   const { data, error } = await supabase.from("clients").update({ stage }).eq("id", id).select("id");
+  revalidatePath("/clients");
+  revalidatePath(`/clients/${id}`);
+  return { ok: !error && Boolean(data?.length) };
+}
+
+export async function setClientSellerStage(id: string, sellerStage: string) {
+  if (!isOneOf(SELLER_STAGES, sellerStage)) return { ok: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("clients").update({ seller_stage: sellerStage }).eq("id", id).select("id");
   revalidatePath("/clients");
   revalidatePath(`/clients/${id}`);
   return { ok: !error && Boolean(data?.length) };

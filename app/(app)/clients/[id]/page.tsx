@@ -299,7 +299,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
                 members={members.map((m) => ({ id: m.profile_id, name: m.full_name || m.email }))}
               />
             )}
-            {canEdit && <ClientStageSelect clientId={client.id} stage={client.stage} />}
+            {canEdit && <ClientStageSelect clientId={client.id} stage={client.stage} sellerStage={client.seller_stage} types={client.types} />}
             {canEdit && (
               <Link href={`/clients/${client.id}/edit`} className={buttonClass.secondary}>
                 <Pencil className="size-4" />

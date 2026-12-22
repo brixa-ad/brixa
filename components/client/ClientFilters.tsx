@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { useI18n } from "@/components/I18nProvider";
 import { inputClass } from "@/components/ui/form";
-import { CLIENT_CLASSES, CLIENT_STAGES } from "@/lib/options";
+import { CLIENT_CLASSES, CLIENT_STAGES, SELLER_STAGES } from "@/lib/options";
 import { CLASS_EMOJI } from "@/components/client/ClassBadge";
 
 export function ClientFilters({ brokers }: { brokers: { id: string; name: string }[] }) {
@@ -51,11 +51,20 @@ export function ClientFilters({ brokers }: { brokers: { id: string; name: string
 
       <select aria-label={t.clients.stage} value={searchParams.get("stage") ?? ""} onChange={(e) => update("stage", e.target.value)} className={selectClass}>
         <option value="">{t.clients.allStages}</option>
-        {CLIENT_STAGES.map((stage) => (
-          <option key={stage} value={stage}>
-            {t.options.stage[stage]}
-          </option>
-        ))}
+        <optgroup label={t.clients.stageBuyer}>
+          {CLIENT_STAGES.map((stage) => (
+            <option key={stage} value={stage}>
+              {t.options.stage[stage]}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label={t.clients.stageSeller}>
+          {SELLER_STAGES.map((stage) => (
+            <option key={stage} value={`s:${stage}`}>
+              {t.options.sellerStage[stage]}
+            </option>
+          ))}
+        </optgroup>
       </select>
 
       <select aria-label={t.clients.clientClass} value={searchParams.get("class") ?? ""} onChange={(e) => update("class", e.target.value)} className={selectClass}>

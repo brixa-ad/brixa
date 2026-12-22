@@ -10,7 +10,8 @@ import { buttonClass } from "@/components/ui/form";
 import { formatDate } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getMyPeople } from "@/lib/lookups";
-import { CLIENT_CLASSES, CLIENT_STAGES, CLIENT_TYPES, isOneOf, type ClientStage, type ClientType } from "@/lib/options";
+import { isOffering, isSeeking } from "@/lib/client-validation";
+import { CLIENT_CLASSES, CLIENT_STAGES, CLIENT_TYPES, SELLER_STAGES, isOneOf, type ClientStage, type ClientType, type SellerStage } from "@/lib/options";
 import { fromQuery, memberBack } from "@/lib/member-back";
 import { getSession } from "@/lib/session";
 import { one, type Temperature } from "@/lib/signals";
@@ -31,6 +32,7 @@ type Row = {
   types: ClientType[];
   client_class: string;
   stage: ClientStage;
+  seller_stage: SellerStage | null;
   updated_at: string;
   client_temperatures: { temperature: Temperature } | { temperature: Temperature }[] | null;
   broker: { full_name: string | null; email: string; avatar_path: string | null } | null;
@@ -48,6 +50,8 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.replace(/[,()%_\\]/g, " ").trim() : "";
   const stage = isOneOf(CLIENT_STAGES, params.stage) ? params.stage : "";
+  // "s:listed" — a seller's stage
+  const sellerStage = typeof params.stage === "string" && params.stage.startsWith("s:") && isOneOf(SELLER_STAGES, params.stage.slice(2)) ? params.stage.slice(2) : "";
   const cls = isOneOf(CLIENT_CLASSES, params.class) ? params.class : "";
   const type = isOneOf(CLIENT_TYPES, params.type) ? params.type : "";
   const broker = typeof params.broker === "string" ? params.broker : "";
@@ -64,7 +68,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
   let query = supabase
     .from("clients")
     .select(
-      `id, full_name, phone, email, types, client_class, stage, updated_at,
+      `id, full_name, phone, email, types, client_class, stage, seller_stage, updated_at,
       client_temperatures${coolingOnly ? "!inner" : ""}(temperature, score),
       broker:profiles!clients_responsible_broker_id_fkey(full_name, email, avatar_path)`
     )
@@ -79,6 +83,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
     query = query.or(parts.join(","));
   }
   if (stage) query = query.eq("stage", stage);
+  if (sellerStage) query = query.eq("seller_stage", sellerStage);
   if (cls) query = query.eq("client_class", cls);
   // the section's tabs: buyers (and investors), sellers, tenants, landlords
   if (type === "buyer") query = query.overlaps("types", ["buyer", "investor"]);
@@ -106,7 +111,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
     if (c.stage === "negotiation" || c.stage === "deposit") counts.active++;
     if (c.stage === "deal") counts.deals++;
   }
-  const filtered = Boolean(q || stage || cls || type || broker || coolingOnly);
+  const filtered = Boolean(q || stage || sellerStage || cls || type || broker || coolingOnly);
 
   return (
     <>
@@ -183,8 +188,14 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
                     ))}
                   </p>
                 </div>
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-fg">
-                  {t.options.stage[c.stage]}
+                {/* a client who only sells shows the seller's stage; one who buys and sells, both */}
+                <span className="flex flex-wrap gap-1">
+                  {(isSeeking(c.types) || !c.seller_stage) && (
+                    <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-fg">{t.options.stage[c.stage]}</span>
+                  )}
+                  {c.seller_stage && isOffering(c.types) && (
+                    <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-fg">{t.options.sellerStage[c.seller_stage]}</span>
+                  )}
                 </span>
                 {c.phone && (
                   <span className="flex items-center gap-1.5 text-sm text-muted sm:w-40">

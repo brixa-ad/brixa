@@ -229,6 +229,7 @@ export async function addOwnerClient(input: {
     source: null,
     referrer: "",
     stage: "new_contact",
+    sellerStage: "new_contact",
     timeline: null,
     decider: null,
     motive: "",

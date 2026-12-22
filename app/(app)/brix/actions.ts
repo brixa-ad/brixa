@@ -35,6 +35,7 @@ export async function confirmBrixAction(action: ProposedAction): Promise<{ ok: b
       source: action.source,
       referrer: "",
       stage: "new_contact",
+      sellerStage: "new_contact",
       timeline: null,
       decider: null,
       motive: "",

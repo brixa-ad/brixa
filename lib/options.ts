@@ -118,11 +118,28 @@ export const CLIENT_STAGES = [
   "lost",
   "correspondence",
 ] as const;
+/** A seller's or landlord's road, in order; "lost" is apart. */
+export const SELLER_STAGES = [
+  "new_contact",
+  "called",
+  "meeting",
+  "valuation",
+  "signed",
+  "exclusive",
+  "listed",
+  "viewings",
+  "offer",
+  "deposit",
+  "preliminary",
+  "deal",
+  "lost",
+] as const;
 
 export type ClientType = (typeof CLIENT_TYPES)[number];
 export type ClientClass = (typeof CLIENT_CLASSES)[number];
 export type ClientSource = (typeof CLIENT_SOURCES)[number];
 export type ClientStage = (typeof CLIENT_STAGES)[number];
+export type SellerStage = (typeof SELLER_STAGES)[number];
 
 /** Client types that look for a property (and so get a search + matches). */
 export const SEEKING_TYPES: readonly ClientType[] = ["buyer", "tenant", "investor"];

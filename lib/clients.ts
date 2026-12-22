@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { LOAN_STATES, emptySearch, type FinancingInput, type OfferInput, type SearchInput } from "./client-validation";
 import { fetchAllSettlements, getMyPeople } from "./lookups";
-import { CURRENCIES, isOneOf, type ClientClass, type ClientStage, type ClientType } from "./options";
+import { CURRENCIES, isOneOf, type ClientClass, type ClientStage, type SellerStage, type ClientType } from "./options";
 import type { Decider, Timeline } from "./client-validation";
 import type { Socials } from "./socials";
 import { createClient } from "./supabase/server";
@@ -84,6 +84,7 @@ export type ClientDetail = {
   source: string | null;
   referrer: string | null;
   stage: ClientStage;
+  seller_stage: SellerStage | null;
   notes: string | null;
   birth_day: number | null;
   birth_month: number | null;
@@ -131,7 +132,7 @@ export const getClient = cache(async (id: string): Promise<ClientDetail | null> 
   const { data, error } = await supabase
     .from("clients")
     .select(
-      `id, organization_id, responsible_broker_id, full_name, phone, email, types, client_class, source, referrer, stage,
+      `id, organization_id, responsible_broker_id, full_name, phone, email, types, client_class, source, referrer, stage, seller_stage,
       notes, birth_day, birth_month, socials, photo_path, follow_up_at, auto_follow_up, timeline, decider, motive, created_at, updated_at,
       broker:profiles!clients_responsible_broker_id_fkey(full_name, email, avatar_path),
       search:client_searches(*),

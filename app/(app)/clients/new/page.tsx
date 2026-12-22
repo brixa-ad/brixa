@@ -41,6 +41,7 @@ export default async function NewClientPage({ searchParams }: PageProps<"/client
           egn: "",
           idCard: "",
           stage: "new_contact",
+          sellerStage: "new_contact",
           notes: "",
           // "Нов свободен контакт" opens this with ?free=1 (managers)
           brokerId: session.isManager && free ? "free" : session.userId,

@@ -48,6 +48,7 @@ export default async function EditClientPage({ params }: PageProps<"/clients/[id
           egn: identity?.egn ?? "",
           idCard: identity?.id_card ?? "",
           stage: client.stage,
+          sellerStage: client.seller_stage ?? "new_contact",
           notes: client.notes ?? "",
           brokerId: client.responsible_broker_id ?? "free",
           search: client.search ?? emptySearch(),
