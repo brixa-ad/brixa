@@ -101,7 +101,7 @@ export function AgencySettingsForm({
       </div>
 
       {/* who the agency is */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="field-row gap-3">
         {!solo && (
           <label className="block text-xs font-medium text-muted sm:col-span-2">
             {t.agency.kind}
@@ -116,7 +116,7 @@ export function AgencySettingsForm({
       </div>
 
       {/* contact details */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="field-row gap-3">
         {field("name", values.kind === "solo" ? t.agency.nameSolo : t.agency.name, { maxLength: 120 })}
         {field("phone", t.agency.phone, { type: "tel", maxLength: 40 })}
         {field("email", t.agency.email, { type: "email", maxLength: 200 })}
@@ -128,10 +128,10 @@ export function AgencySettingsForm({
       {/* defaults */}
       <div>
         <p className="mb-2 text-sm font-semibold">{t.agency.defaults}</p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:items-start">
           <label className="block text-xs font-medium text-muted">
             {t.agency.currency}
-            <select value={values.defaultCurrency} onChange={(e) => set("defaultCurrency", e.target.value)} className={`${inputClass} mt-1`}>
+            <select value={values.defaultCurrency} onChange={(e) => set("defaultCurrency", e.target.value)} className={`${inputClass} mt-1 sm:w-28`}>
               {["EUR", "BGN", "USD"].map((c) => (
                 <option key={c}>{c}</option>
               ))}

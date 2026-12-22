@@ -190,6 +190,79 @@ input[type="number"] {
   }
 }
 
+/*
+ * On a computer a field is as wide as what goes in it — a phone number, a date, an amount, a name — not the
+ * whole row; on a phone it fills the row. A class in the page (w-24, max-w-none…) still decides for itself.
+ * .field-row puts the fields of a group side by side, each at its own width; .field-box is a wrapper with a
+ * button over its field (the microphone, a list's arrow), as wide as the field; .fields-full keeps the whole
+ * width (a dialog, the sign-in card).
+ */
+@layer components {
+  .field {
+    width: 100%;
+  }
+  .field-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .field-row > * {
+    width: 100%;
+    min-width: 0;
+  }
+  @media (width >= 40rem) {
+    .field {
+      --field: 20rem;
+      min-width: 0;
+      max-width: var(--field);
+    }
+    select.field {
+      --field: 16rem;
+    }
+    .field:is([type="tel"], [inputmode="tel"]) {
+      --field: 13rem;
+    }
+    .field:is([type="date"], [type="month"]) {
+      --field: 11rem;
+    }
+    .field[type="datetime-local"] {
+      --field: 14rem;
+    }
+    .field[type="time"] {
+      --field: 8rem;
+    }
+    .field:is([inputmode="numeric"], [inputmode="decimal"], [type="number"]) {
+      --field: 8rem;
+    }
+    .field:is([type="search"], [role="combobox"]) {
+      --field: 26rem;
+    }
+    textarea.field {
+      --field: 48rem;
+    }
+    .field-box {
+      max-width: 20rem;
+    }
+    .field-box:has(> textarea) {
+      max-width: 48rem;
+    }
+    .field-box:has(> [role="combobox"], > [type="search"]) {
+      max-width: 26rem;
+    }
+    .field-row > * {
+      width: auto;
+      max-width: 100%;
+    }
+    .field-row .field {
+      width: var(--field);
+    }
+    .fields-full :is(.field, .field-box) {
+      max-width: none;
+    }
+  }
+}
+
 /* Statistics and the market analysis on paper: the page itself, light, without the app around it. */
 @media print {
   :root:has(.stats-page) {

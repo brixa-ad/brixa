@@ -114,7 +114,7 @@ export function Combobox({
   }
 
   return (
-    <div className="relative">
+    <div className="field-box relative">
       <input
         id={id}
         {...aria}

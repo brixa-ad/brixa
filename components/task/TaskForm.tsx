@@ -113,12 +113,12 @@ export function TaskForm({
                 maxLength={TASK_LIMITS.title}
                 placeholder={t.tasks.titlePlaceholder}
                 onChange={(e) => set("title", e.target.value)}
-                className={inputClass}
+                className={`${inputClass} sm:max-w-xl`}
               />
             )}
           </Field>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="field-row">
             <Field label={t.tasks.fieldClient} error={err("clientId")}>
               {(props) => (
                 <Combobox
@@ -145,7 +145,7 @@ export function TaskForm({
             </Field>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_140px]">
+          <div className="field-row">
             <Field label={t.tasks.fieldDue} required error={err("dueDate")}>
               {(props) => (
                 <div className="space-y-2">

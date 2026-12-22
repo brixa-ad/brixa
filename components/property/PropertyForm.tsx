@@ -385,7 +385,7 @@ export function PropertyForm({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="field-row">
                 <Field label={t.form.category} required error={errorText("categoryId")}>
                   {(props) => (
                     <select
@@ -437,7 +437,7 @@ export function PropertyForm({
                     maxLength={TITLE_MAX}
                     onChange={(e) => set("title", e.target.value)}
                     placeholder={t.form.titlePlaceholder}
-                    className={inputClass}
+                    className={`${inputClass} sm:max-w-xl`}
                   />
                 )}
               </Field>
@@ -491,7 +491,7 @@ export function PropertyForm({
 
           {/* ---------------- Specs ---------------- */}
           <Card title={t.form.sectionSpecs} id="specs">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+            <div className="field-row">
               <NumberField label={t.form.area} value={values.area} onChange={(v) => set("area", v)} error={errorText("area")} decimal />
               {showBuilding && (
                 <>
@@ -612,7 +612,7 @@ export function PropertyForm({
 
           {/* ---------------- Price ---------------- */}
           <Card title={t.form.sectionPrice} id="price">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_140px]">
+            <div className="field-row">
               <NumberField
                 label={t.form.price}
                 required={values.operationType === "sale" || values.operationType === "rent"}
@@ -632,7 +632,7 @@ export function PropertyForm({
                     {...props}
                     value={values.currency}
                     onChange={(e) => set("currency", e.target.value as Currency)}
-                    className={inputClass}
+                    className={`${inputClass} sm:w-28`}
                   >
                     {CURRENCIES.map((c) => (
                       <option key={c} value={c}>

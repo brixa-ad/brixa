@@ -147,7 +147,7 @@ export function LocationPicker({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="field-row">
         <Field label={t.location.region}>
           {(props) => (
             <select
@@ -204,7 +204,7 @@ export function LocationPicker({
         </Field>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+      <div className="field-row gap-3">
         <Field label={t.location.street} error={errors.street}>
           {(props) => (
             <input
@@ -224,14 +224,14 @@ export function LocationPicker({
               value={address.streetNo}
               maxLength={ADDRESS_LIMITS.streetNo}
               onChange={(event) => onAddressChange("streetNo", event.target.value)}
-              className={inputClass}
+              className={`${inputClass} sm:w-24`}
             />
           )}
         </Field>
       </div>
 
       {showFlatParts && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="field-row gap-3">
           {(["block", "entrance", "apartment"] as const).map((key) => (
             <Field key={key} label={t.location[key]} error={errors[key]}>
               {(props) => (
@@ -240,7 +240,7 @@ export function LocationPicker({
                   value={address[key]}
                   maxLength={ADDRESS_LIMITS[key]}
                   onChange={(event) => onAddressChange(key, event.target.value)}
-                  className={inputClass}
+                  className={`${inputClass} sm:w-24`}
                 />
               )}
             </Field>

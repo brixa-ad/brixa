@@ -19,7 +19,7 @@ export function PartnerSearch({ placeholder }: { placeholder?: string }) {
   useEffect(() => () => clearTimeout(debounce.current), []);
 
   return (
-    <div className="relative rounded-2xl border border-line bg-surface p-3 shadow-xs">
+    <div className="relative rounded-2xl border border-line bg-surface p-3 shadow-xs sm:max-w-[27.5rem]">
       <Search className="pointer-events-none absolute left-6 top-1/2 size-4 -translate-y-1/2 text-subtle" />
       <input
         type="search"

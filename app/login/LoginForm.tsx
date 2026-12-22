@@ -73,7 +73,7 @@ export function LoginForm({
 
   if (isSignUp && signUpState.checkEmail) {
     return (
-      <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
+      <div className="fields-full w-full max-w-sm rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
         <MailCheck className="mx-auto size-10 text-accent-fg" />
         <p className="mt-4 text-sm text-fg-2">{t.auth.checkEmail}</p>
         {logo && account === "agency" && <p className="mt-3 text-xs text-muted">{t.auth.logoLater}</p>}

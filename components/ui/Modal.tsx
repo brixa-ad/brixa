@@ -47,7 +47,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div onClick={onClose} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <div
-        className={`relative max-h-[92dvh] w-full ${wide ? "max-w-lg" : "max-w-md"} overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5`}
+        className={`fields-full relative max-h-[92dvh] w-full ${wide ? "max-w-lg" : "max-w-md"} overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5`}
       >
         <div className="mb-1 flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold">{title}</h2>

@@ -434,14 +434,14 @@ function OfferFields({ form, onChange }: { form: OfferForm; onChange: (patch: Pa
   const { t } = useI18n();
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_100px]">
+      <div className="field-row gap-3">
         <label className="block text-xs font-medium text-muted">
           {t.deals.offerAmount}
           <input inputMode="decimal" value={form.amount} onChange={(e) => onChange({ amount: e.target.value })} className={`${inputClass} mt-1`} />
         </label>
         <label className="block text-xs font-medium text-muted">
           {t.form.currency}
-          <select value={form.currency} onChange={(e) => onChange({ currency: e.target.value })} className={`${inputClass} mt-1`}>
+          <select value={form.currency} onChange={(e) => onChange({ currency: e.target.value })} className={`${inputClass} mt-1 sm:w-28`}>
             {CURRENCIES.map((c) => (
               <option key={c}>{c}</option>
             ))}

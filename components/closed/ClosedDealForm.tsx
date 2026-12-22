@@ -180,7 +180,7 @@ export function ClosedDealForm({
       )}
 
       <Card>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="field-row">
           <Field label={t.closedDeals.date} required error={err("reportedOn")} hint={t.closedDeals.dateHint}>
             {(props) => (
               <input {...props} type="date" value={draft.reportedOn} max={today} onChange={(e) => set("reportedOn", e.target.value)} className={`${inputClass} max-w-48`} />
@@ -223,7 +223,7 @@ export function ClosedDealForm({
       </Card>
 
       <Card title={t.closedDeals.place}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="field-row">
           <Field label={t.closedDeals.type} required error={err("subtypeId")}>
             {(props) => (
               <select {...props} value={draft.subtypeId ?? ""} onChange={(e) => set("subtypeId", e.target.value || null)} className={inputClass}>
@@ -254,7 +254,7 @@ export function ClosedDealForm({
         </div>
         {/* the address in parts, as it's written: ул. Шипка 12, бл. 5, вх. А, ет. 3, ап. 7 */}
         <div className="mt-4 flex flex-wrap gap-3">
-          <label className="block min-w-0 flex-1 basis-56 text-sm font-medium text-fg-2">
+          <label className="block w-full min-w-0 text-sm font-medium text-fg-2 sm:w-80">
             {t.location.street}
             <input
               value={draft.street}

@@ -254,7 +254,7 @@ export function NoteArea({
 } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "rows" | "className">) {
   const field = useRef<HTMLTextAreaElement>(null);
   return (
-    <div className="relative">
+    <div className="field-box relative">
       <textarea
         {...rest}
         ref={field}

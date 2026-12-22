@@ -187,7 +187,7 @@ export function DealForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="field-row">
             <Field label={t.deals.fieldProperty} error={err("propertyId") && errors.propertyId !== "required" ? err("propertyId") : undefined}>
               {(props) => (
                 <Combobox
@@ -236,7 +236,7 @@ export function DealForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
+          <div className="field-row">
             <Field label={t.deals.fieldPrice} error={err("price")}>
               {(props) => (
                 <input
@@ -254,7 +254,7 @@ export function DealForm({
                   {...props}
                   value={values.currency}
                   onChange={(e) => set("currency", e.target.value as Currency)}
-                  className={inputClass}
+                  className={`${inputClass} sm:w-28`}
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>
@@ -363,7 +363,7 @@ export function DealForm({
               </span>
             </label>
             {values.withPartner && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="field-row gap-3">
                 <Field label={t.deals.partnerAgency} required error={err("partnerAgency")}>
                   {(props) => (
                     <input

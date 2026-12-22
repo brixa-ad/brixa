@@ -30,7 +30,7 @@ export function TellBrix() {
         {B.tellTitle}
       </h2>
       <p className="mt-0.5 text-sm text-muted">{B.tellHint}</p>
-      <div className="relative mt-3">
+      <div className="field-box relative mt-3">
         <textarea
           ref={field}
           value={text}

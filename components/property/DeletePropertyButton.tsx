@@ -115,14 +115,14 @@ export function DeletePropertyButton({
                 <span className="mb-1.5 block text-sm font-medium text-fg-2">
                   {rent ? L.priceRent : L.price} <span className="font-normal text-muted">({L.optional})</span>
                 </span>
-                <div className="relative">
+                <div className="relative sm:max-w-40">
                   <input
                     inputMode="decimal"
                     autoComplete="off"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     aria-invalid={badPrice || undefined}
-                    className={`${inputClass} pr-14`}
+                    className={`${inputClass} pr-14 sm:max-w-40`}
                   />
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">{currency}</span>
                 </div>

@@ -96,7 +96,7 @@ export function FinancingFields({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="field-row">
         {money("ownFunds", t.financing.ownFunds)}
         {financing.loan !== "none" && money("bankAmount", t.financing.bankAmount)}
       </div>
@@ -118,7 +118,7 @@ export function FinancingFields({
       )}
 
       {financing.loan !== "none" && financing.bankReferred && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="field-row">
           <label className="block text-sm font-medium text-fg-2">
             {t.financing.bankName}
             <input

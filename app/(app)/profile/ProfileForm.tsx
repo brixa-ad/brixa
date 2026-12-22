@@ -50,7 +50,7 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="field-row">
         <Field label={t.profile.fullName} required error={errorText("fullName")}>
           {(props) => (
             <input
@@ -160,7 +160,7 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
       <fieldset className="space-y-3 border-t border-line-soft pt-5">
         <legend className="text-sm font-semibold">{t.profile.socials}</legend>
         <p className="text-xs text-muted">{t.profile.socialsHint}</p>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="field-row">
           {SOCIAL_KEYS.map((key) => (
             <Field
               key={key}

@@ -190,7 +190,7 @@ export function BrixChat({ userId, initialQuestion }: { userId: string; initialQ
           }}
           placeholder={t.brix.placeholder}
           aria-label={t.brix.placeholder}
-          className={`${inputClass} max-h-40 min-h-10 resize-none border-0 bg-transparent shadow-none focus:ring-0`}
+          className={`${inputClass} max-w-none max-h-40 min-h-10 resize-none border-0 bg-transparent shadow-none focus:ring-0`}
         />
         <DictateButton className="h-10 shrink-0" onText={(text) => setDraft((d) => appendText(d, text))} />
         {messages.length > 0 && (
