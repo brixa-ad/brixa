@@ -20209,7 +20209,7 @@ create trigger clients_temperature
 create or replace function public.import_day(raw text)
 returns date
 language plpgsql
-immutable
+stable
 set search_path = public
 as $$
 declare
