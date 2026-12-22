@@ -5,6 +5,7 @@ import { HOURS_PER_DAY, workingDays } from "./workdays";
 import type { DealKind } from "./options";
 import type { SessionContext } from "./session";
 import { createClient } from "./supabase/server";
+import { STARTED_ON } from "./personal";
 
 export type Goals = {
   dailyCalls: number;
@@ -98,9 +99,10 @@ export async function getMyNumbers(session: SessionContext, today: string) {
   };
 
   // What an hour is worth, on a yearly basis: commission over the last 12 months
-  // ÷ every working day in those 12 months × 8 hours.
-  const yearHours = workingDays(addDays(yearAgo, 1), today) * HOURS_PER_DAY;
-  const last12 = sum(confirmed.filter((d) => d.day > yearAgo));
+  // ÷ every working day in those 12 months × 8 hours — but none from before BRIXA came into use.
+  const from = STARTED_ON > addDays(yearAgo, 1) ? STARTED_ON : addDays(yearAgo, 1);
+  const yearHours = workingDays(from, today) * HOURS_PER_DAY;
+  const last12 = sum(confirmed.filter((d) => d.day >= from));
   const hourValue = last12 > 0 && yearHours > 0 ? last12 / yearHours : null;
 
   // …and what each working hour left this year has to bring in for the yearly target.

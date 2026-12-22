@@ -40,7 +40,10 @@ const personalTexts: Record<Lang, Texts<Dictionary>> = {
       shareHint: "Каква част от комисионната остава за теб. Същият процент е и в „Моят бизнес“.",
       sourceAgency: "средно от сделките ти",
     },
-    home: { noTarget: "Още няма зададена цел." },
+    home: {
+      noTarget: "Още няма зададена цел.",
+      hourValueHint: "Комисионни от 1 януари 2027 (за най-много 12 месеца назад) ÷ {hours} работни часа ({days} работни дни × 8 ч)",
+    },
     deals: {
       closeHint: "Въведете реалната комисионна. Влиза в статистиката веднага.",
       closeHintManager: "Въведете реалната комисионна. Влиза в статистиката веднага.",
@@ -125,7 +128,10 @@ const personalTexts: Record<Lang, Texts<Dictionary>> = {
       shareHint: "How much of the commission stays with you. The same percentage is in My business.",
       sourceAgency: "your deals' average",
     },
-    home: { noTarget: "No target set yet." },
+    home: {
+      noTarget: "No target set yet.",
+      hourValueHint: "Commission since 1 January 2027 (12 months back at most) ÷ {hours} working hours ({days} working days × 8 h)",
+    },
     deals: {
       closeHint: "Enter the real commission. It counts in the statistics right away.",
       closeHintManager: "Enter the real commission. It counts in the statistics right away.",
