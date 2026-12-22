@@ -10,6 +10,8 @@ type FeedRow = {
   title: string;
   day: string;
   at: string | null;
+  /** when it ends (open houses; null: tasks 30 min, deal steps an hour) */
+  until: string | null;
   detail: string;
   link: string;
   done: boolean;
@@ -62,7 +64,7 @@ function clock(time: string, plusMinutes = 0) {
 
 /**
  * The private calendar address a person adds to Google Calendar ("From URL").
- * The token in the address is the key — it only shows that person's tasks and deal steps.
+ * The token in the address is the key — it only shows that person's tasks, deal steps and open houses.
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/calendar/[feed]">) {
   const { feed } = await ctx.params;
@@ -99,7 +101,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/calendar
 
   for (const row of (data ?? []) as FeedRow[]) {
     let summary = row.title;
-    if (row.kind !== "task") {
+    if (row.kind === "open_house") summary = `${t.openHouses.title}: ${row.title}`;
+    else if (row.kind !== "task") {
       // deal steps come as "<stage>:<sale|rent>"
       const [stage, kind] = row.kind.split(":");
       const labels = kind === "rent" ? t.options.dealStageRent : t.options.dealStage;
@@ -115,7 +118,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/calendar
       ...(row.at
         ? [
             `DTSTART;TZID=Europe/Sofia:${compactDay(row.day)}T${clock(row.at)}`,
-            `DTEND;TZID=Europe/Sofia:${compactDay(row.day)}T${clock(row.at, minutes)}`,
+            `DTEND;TZID=Europe/Sofia:${compactDay(row.day)}T${row.until ? clock(row.until) : clock(row.at, minutes)}`,
           ]
         : [`DTSTART;VALUE=DATE:${compactDay(row.day)}`, `DTEND;VALUE=DATE:${compactDay(nextDay(row.day))}`]),
       fold(`SUMMARY:${escape(summary)}`),
