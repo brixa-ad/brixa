@@ -133,7 +133,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const callRow = missionList.today[0];
 
   const stepsToday = upcoming.filter((step) => step.day === today);
-  const hourCard = numbers.hourValue !== null || numbers.needPerHour !== null;
   // the trial's days, on Home (the last five show on every page)
   const sub = session.subscription;
   const trialLine =
@@ -525,33 +524,31 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </div>
             </figure>
           </div>
-          {/* what my hour is worth (the details are in My business); nothing to show yet: no card */}
-          {hourCard && (
-            <div className={`order-13 lg:order-14 ${tight}`}>
-              <Link
-                href="/business"
-                className="block rounded-2xl border border-line bg-surface/80 p-4 backdrop-blur transition hover:border-accent/50 sm:p-5"
-              >
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-subtle">
-                  <Clock className="size-3.5 text-brand-cyan" />
-                  {t.home.hourTitle}
+          {/* what my hour is worth (the details are in My business): on the phone right under the calls, on a computer at the top of the right column */}
+          <div className={`order-4 lg:order-first ${tight}`}>
+            <Link
+              href="/business"
+              className="block rounded-2xl border border-line bg-surface/80 p-4 backdrop-blur transition hover:border-accent/50 sm:p-5"
+            >
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-subtle">
+                <Clock className="size-3.5 text-brand-cyan" />
+                {t.home.hourTitle}
+              </p>
+              {numbers.hourValue === null ? (
+                <p className="mt-2 text-sm text-muted">{t.home.hourNoData}</p>
+              ) : (
+                <>
+                  <p className="mt-1.5 text-2xl font-bold tracking-tight text-accent-fg">{fmt(t.home.hourValue, { amount: euro(numbers.hourValue) })}</p>
+                  <p className="mt-1.5 text-sm font-medium text-danger">{fmt(t.home.hourLoss, { amount: euro(numbers.hourValue) })}</p>
+                </>
+              )}
+              {numbers.needPerHour !== null && (
+                <p className="mt-1.5 text-xs text-fg-2">
+                  {numbers.needPerHour === 0 ? t.home.hourTargetDone : fmt(t.home.hourNeed, { amount: euro(numbers.needPerHour) })}
                 </p>
-                {numbers.hourValue === null ? (
-                  <p className="mt-2 text-sm text-muted">{t.home.hourNoData}</p>
-                ) : (
-                  <>
-                    <p className="mt-1.5 text-2xl font-bold tracking-tight text-accent-fg">{fmt(t.home.hourValue, { amount: euro(numbers.hourValue) })}</p>
-                    <p className="mt-1.5 text-sm font-medium text-danger">{fmt(t.home.hourLoss, { amount: euro(numbers.hourValue) })}</p>
-                  </>
-                )}
-                {numbers.needPerHour !== null && (
-                  <p className="mt-1.5 text-xs text-fg-2">
-                    {numbers.needPerHour === 0 ? t.home.hourTargetDone : fmt(t.home.hourNeed, { amount: euro(numbers.needPerHour) })}
-                  </p>
-                )}
-              </Link>
-            </div>
-          )}
+              )}
+            </Link>
+          </div>
           {/* the level: where I am in the game */}
           {!PERSONAL && me && (
             <div className={`order-7 ${tight}`}>
