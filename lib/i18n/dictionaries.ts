@@ -3306,6 +3306,7 @@ const bg = {
     source: {
       personal: "Личен контакт",
       referral: "Препоръка",
+      cold: "Студен контакт",
       agency: "От агенцията",
       email: "Email",
       google: "Google",
@@ -7170,6 +7171,7 @@ const en: Dictionary = {
     source: {
       personal: "Personal contact",
       referral: "Referral",
+      cold: "Cold contact",
       agency: "From the agency",
       email: "Email",
       google: "Google",
