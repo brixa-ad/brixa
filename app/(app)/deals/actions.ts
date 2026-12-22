@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEAL_LIMITS, isDay, validateDeal, type DealErrors, type DealInput } from "@/lib/deal-validation";
-import { CURRENCIES, DEAL_STAGES, isOneOf } from "@/lib/options";
+import { CURRENCIES, DEAL_STAGES, PAST_DID, isOneOf, type PastDid } from "@/lib/options";
+import { sofiaToday } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -292,5 +293,70 @@ export async function deleteOffer(offerId: string): Promise<DealActionResult> {
   const { data, error } = await supabase.from("deal_offers").delete().eq("id", offerId).select("deal_id");
   if (error || !data?.length) return { ok: false, message: "generic" };
   revalidatePath(`/deals/${data[0].deal_id}`);
+  return { ok: true };
+}
+
+export type PastDealInput = {
+  clientId: string;
+  did: PastDid;
+  propertyText: string;
+  preliminaryOn: string;
+  notaryOn: string;
+  price: number | null;
+  currency: string;
+  commission: number | null;
+  notes: string;
+};
+export type PastDealErrors = Partial<Record<"notaryOn" | "preliminaryOn" | "price" | "commission", "invalid">>;
+
+/** A deal that is already done, with no listing in BRIXA: won on its notary day (commission 0 when not known). */
+export async function savePastDeal(input: PastDealInput): Promise<{ ok: true } | { ok: false; errors?: PastDealErrors }> {
+  const session = await getSession();
+  if (!session) return { ok: false };
+  const today = sofiaToday();
+  const amount = (n: number | null) => n === null || (Number.isFinite(n) && n >= 0 && n <= DEAL_LIMITS.amount);
+  const errors: PastDealErrors = {};
+  if (!isDay(input.notaryOn) || input.notaryOn > today || input.notaryOn < "1990-01-01") errors.notaryOn = "invalid";
+  if (input.preliminaryOn && (!isDay(input.preliminaryOn) || input.preliminaryOn > input.notaryOn)) errors.preliminaryOn = "invalid";
+  if (!amount(input.price)) errors.price = "invalid";
+  if (!amount(input.commission)) errors.commission = "invalid";
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (!isOneOf(PAST_DID, input.did) || !isOneOf(CURRENCIES, input.currency)) return { ok: false };
+
+  const supabase = await createClient();
+  const { data: client } = await supabase
+    .from("clients")
+    .select("id")
+    .eq("id", input.clientId)
+    .not("responsible_broker_id", "is", null)
+    .maybeSingle();
+  if (!client) return { ok: false };
+
+  const { data, error } = await supabase
+    .from("deals")
+    .insert({
+      organization_id: session.organizationId,
+      created_by: session.userId,
+      broker_id: session.userId,
+      client_id: client.id,
+      kind: input.did === "rented" || input.did === "let" ? "rent" : "sale",
+      client_side: input.did === "sold" || input.did === "let" ? "seller" : "buyer",
+      stage: "notary",
+      status: "won",
+      closed_on: input.notaryOn,
+      preliminary_on: input.preliminaryOn || null,
+      price: input.price,
+      currency: input.currency,
+      commission: input.commission ?? 0,
+      property_text: input.propertyText.trim().slice(0, 200) || null,
+      notes: input.notes.trim().slice(0, DEAL_LIMITS.notes) || null,
+    })
+    .select("id, property_id, client_id")
+    .single();
+  if (error || !data) {
+    console.error("Saving past deal failed:", error?.message ?? "no row");
+    return { ok: false };
+  }
+  refresh(data);
   return { ok: true };
 }

@@ -71,6 +71,9 @@ export function isOneOf<T extends string>(list: readonly T[], value: unknown): v
 // ---- Clients ----
 export const CLIENT_TYPES = ["buyer", "seller", "tenant", "landlord", "investor"] as const;
 export const CLIENT_CLASSES = ["A", "B", "C"] as const;
+/** What the client did in a past deal (one with no listing in BRIXA). */
+export const PAST_DID = ["bought", "sold", "rented", "let"] as const;
+export type PastDid = (typeof PAST_DID)[number];
 export const CLIENT_SOURCES = [
   "personal",
   "referral",

@@ -38,6 +38,7 @@ export default async function NewClientPage({ searchParams }: PageProps<"/client
           referrer: "",
           birthDay: null,
           birthMonth: null,
+          since: "",
           egn: "",
           idCard: "",
           stage: "new_contact",

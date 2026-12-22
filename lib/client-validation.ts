@@ -14,6 +14,7 @@ import {
   type ClientType,
   type Currency,
 } from "./options";
+import { sofiaToday } from "./dates";
 import { isIdCard, parseEgn } from "./egn";
 import { isValidEmail, type ErrorCode } from "./validation";
 
@@ -87,6 +88,8 @@ export type ClientInput = {
   /** a birthday for greetings: both or neither (an ЕГН fills it in) */
   birthDay: number | null;
   birthMonth: number | null;
+  /** "client since" (YYYY-MM-DD), for an old client; "" leaves it as it is */
+  since: string;
   /** for contracts — kept apart, only the broker and the managers see them */
   egn: string;
   idCard: string;
@@ -185,6 +188,8 @@ export function validateClient(input: ClientInput): ClientErrors {
 
   if (input.egn.trim() && !parseEgn(input.egn)) errors.egn = "invalid";
   if (input.idCard.trim() && !isIdCard(input.idCard)) errors.idCard = "invalid";
+
+  if (input.since && (!/^\d{4}-\d{2}-\d{2}$/.test(input.since) || Number.isNaN(Date.parse(input.since)) || input.since < "1990-01-01" || input.since > sofiaToday())) errors.since = "invalid";
 
   // a real day of the month (29 February is fine — leap years)
   const { birthDay: d, birthMonth: m } = input;

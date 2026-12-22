@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ImportResult = {
   imported: number;
+  /** clients already here (same phone) whose date, birthday or past deal the table filled in */
+  updated?: number;
   skipped: { line: number; name?: string; phone?: string }[];
   errors: { line: number; reason: string }[];
 };

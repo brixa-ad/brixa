@@ -133,6 +133,9 @@ export type FieldKey =
   | "company"
   | "job"
   | "birthday"
+  | "since"
+  | "preliminary_on"
+  | "notary_on"
   | "facebook"
   | "instagram"
   | "types"
@@ -167,6 +170,10 @@ export const FIELDS: Record<ImportKind, { key: FieldKey; words: string[] }[]> = 
     { key: "client_class", words: ["клас", "class", "рейтинг", "приоритет"] },
     { key: "notes", words: ["бележка", "бележки", "коментар", "коментари", "търси", "notes", "note", "comment"] },
     { key: "broker", words: ["брокер", "агент", "отговорник", "отговорен брокер", "broker", "agent", "owner"] },
+    { key: "birthday", words: ["рожден ден", "дата на раждане", "роден", "рождена дата", "birthday", "birth date", "date of birth"] },
+    { key: "since", words: ["клиент от", "създаден", "създаден на", "дата на създаване", "добавен", "дата на добавяне", "регистриран", "client since", "created", "created at", "date added", "дата"] },
+    { key: "preliminary_on", words: ["предварителен", "предварителен договор", "дата на предварителен", "дата на предварителния", "preliminary", "preliminary contract"] },
+    { key: "notary_on", words: ["нотариус", "нотариален акт", "дата на нотариус", "дата на сделка", "дата на сделката", "сделка", "notary", "deal date", "closing date"] },
   ],
   // the phone book: people who aren't clients
   contacts: [
@@ -341,6 +348,12 @@ export function birthdayOf(text: string): { day: number; month: number; year: nu
   if (month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(2000, month, 0)).getUTCDate()) return null;
   // an iPhone writes 1604 when the year isn't known
   return { day, month, year: year >= 1900 && year <= new Date().getFullYear() ? year : null };
+}
+
+/** A whole day ("12.03.2023", "2023-03-12") as YYYY-MM-DD; "" when there is no year or it isn't a day. */
+export function dayOf(text: string): string {
+  const d = birthdayOf(text);
+  return d?.year ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : "";
 }
 
 export const yesOf = (text: string) => /^(да|yes|y|1|x|true|✓|ексклузив)/i.test(text.trim());

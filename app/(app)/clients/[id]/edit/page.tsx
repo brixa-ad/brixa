@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { emptyFinancing, emptyOffer, emptySearch } from "@/lib/client-validation";
 import { getClient, getClientFormLookups } from "@/lib/clients";
 import { getI18n } from "@/lib/i18n/server";
+import { sofiaToday } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -45,6 +46,7 @@ export default async function EditClientPage({ params }: PageProps<"/clients/[id
           referrer: client.referrer ?? "",
           birthDay: client.birth_day,
           birthMonth: client.birth_month,
+          since: sofiaToday(new Date(client.created_at)),
           egn: identity?.egn ?? "",
           idCard: identity?.id_card ?? "",
           stage: client.stage,

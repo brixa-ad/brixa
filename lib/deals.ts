@@ -50,6 +50,9 @@ export type DealRow = {
   created_by: string | null;
   property_id: string | null;
   client_id: string | null;
+  /** a deal with no listing: the client sold or let ('seller') or bought or rented (null/'buyer'), the property in words */
+  client_side: "buyer" | "seller" | null;
+  property_text: string | null;
   created_at: string;
   updated_at: string;
   property: { id: string; title: string; status: string; current_price: number | null; currency: string } | null;
@@ -66,7 +69,7 @@ export const DEAL_SELECT = `id, kind, stage, status, price, currency, commission
   viewing_time, offer_time, deposit_time, preliminary_time, notary_time,
   deposit_amount, preliminary_bank, preliminary_cash, notary_bank, notary_cash,
   referral_name, referral_percent, referral_paid_on,
-  broker_id, created_by, property_id, client_id, created_at, updated_at,
+  broker_id, created_by, property_id, client_id, client_side, property_text, created_at, updated_at,
   property:properties(id, title, status, current_price, currency),
   offers:deal_offers(amount, currency, status, offered_on, hold_deposit, created_at),
   client:clients(id, full_name, phone),
@@ -93,8 +96,8 @@ export function toDeals(rows: unknown[] | null): DealRow[] {
   }));
 }
 
-export function dealTitle(deal: Pick<DealRow, "property" | "client">, t: Dictionary) {
-  return deal.property?.title ?? deal.client?.full_name ?? t.deals.untitled;
+export function dealTitle(deal: Pick<DealRow, "property" | "client" | "property_text">, t: Dictionary) {
+  return deal.property?.title ?? deal.property_text ?? deal.client?.full_name ?? t.deals.untitled;
 }
 
 export const getDeal = cache(async (id: string): Promise<DealRow | null> => {

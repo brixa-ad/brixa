@@ -69,6 +69,8 @@ async function prepare(input: ClientInput, clientId: string | null) {
     birth_day: parseEgn(input.egn)?.day ?? input.birthDay,
     birth_month: parseEgn(input.egn)?.month ?? (input.birthDay === null ? null : input.birthMonth),
     responsible_broker_id: free ? null : session.isManager ? (input.brokerId ?? session.userId) : session.userId,
+    // an old client: since that day (noon in Sofia), so they don't count as new
+    ...(input.since ? { created_at: `${input.since}T12:00:00+02:00` } : {}),
   };
 
   const s = input.search;

@@ -652,6 +652,15 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/c
                     {t.deals.newDeal}
                   </Link>
                 )}
+                {canEdit && !isFree && (
+                  <Link
+                    href={`/deals/past?client=${client.id}`}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-accent-fg hover:underline"
+                  >
+                    <History className="size-3.5" />
+                    {t.deals.pastDeal}
+                  </Link>
+                )}
               </span>
             }
           >

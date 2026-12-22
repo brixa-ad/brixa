@@ -37,6 +37,7 @@ import { CLASS_ICONS } from "./ClassBadge";
 import { FinancingFields, fromFinancingDraft, toFinancingDraft, type FinancingDraft } from "./FinancingFields";
 import { OfferFields, type OfferDraft } from "./OfferFields";
 import { SearchFields } from "./SearchFields";
+import { sofiaToday } from "@/lib/dates";
 
 type NumKey = "budgetMin" | "budgetMax" | "areaMin" | "areaMax" | "roomsMin" | "roomsMax";
 type Draft = Omit<ClientInput, "search" | "offer" | "financing"> & {
@@ -391,6 +392,9 @@ export function ClientForm({
                   ))}
                 </select>
               )}
+            </Field>
+            <Field label={t.clients.sinceLabel} hint={t.clients.sinceHint} error={err("since")}>
+              {(props) => <input {...props} type="date" max={sofiaToday()} value={draft.since} onChange={(e) => set("since", e.target.value)} className={inputClass} />}
             </Field>
             {/* alone: every client is theirs */}
             {lookups.members.length > 1 && (

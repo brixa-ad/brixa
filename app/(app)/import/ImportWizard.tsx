@@ -9,6 +9,7 @@ import { fmt } from "@/lib/i18n/dictionaries";
 import {
   FIELDS,
   birthdayOf,
+  dayOf,
   brokerOf,
   classOf,
   clientTypesOf,
@@ -115,7 +116,9 @@ export function ImportWizard({
       const broker_id = brokerOf(get("broker"), members);
       const line = i + 2;
       if (kind !== "properties") {
-        const full_name = [get("full_name"), get("last_name")].filter(Boolean).join(" ");
+        // a "last name" column that is already inside the name (a full name in both) is not added twice
+        const last = get("last_name");
+        const full_name = last && get("full_name").toLowerCase().includes(last.toLowerCase()) ? get("full_name") : [get("full_name"), last].filter(Boolean).join(" ");
         const phone = get("phone");
         if (!full_name && !phone) return;
         if (kind === "contacts") {
@@ -139,6 +142,7 @@ export function ImportWizard({
           return;
         }
         const types = clientTypesOf(get("types"));
+        const born = birthdayOf(get("birthday"));
         out.push({
           line,
           full_name: full_name || phone,
@@ -148,6 +152,11 @@ export function ImportWizard({
           client_class: classOf(get("client_class")),
           notes: [phoneFile ? vcfExtra(table.headers, row) : "", get("notes")].filter(Boolean).join(" · "),
           broker_id,
+          since: dayOf(get("since")),
+          birth_day: born?.day ?? "",
+          birth_month: born?.month ?? "",
+          preliminary_on: dayOf(get("preliminary_on")),
+          notary_on: dayOf(get("notary_on")),
         });
       } else {
         const priceText = get("price");
@@ -182,7 +191,7 @@ export function ImportWizard({
 
   async function run() {
     const total = rows.length;
-    const all: ImportResult = { imported: 0, skipped: [], errors: [] };
+    const all: ImportResult = { imported: 0, updated: 0, skipped: [], errors: [] };
     setProblem(null);
     setProgress({ done: 0, total });
     for (let i = 0; i < total; i += BATCH[kind]) {
@@ -192,6 +201,7 @@ export function ImportWizard({
         all.errors.push(...batch.map((r) => ({ line: Number(r.line), reason: "other" })));
       } else {
         all.imported += part.imported;
+        all.updated = (all.updated ?? 0) + (part.updated ?? 0);
         all.skipped.push(...part.skipped);
         all.errors.push(...part.errors);
       }
@@ -214,6 +224,7 @@ export function ImportWizard({
         </h2>
         <ul className="mt-3 space-y-1 text-sm">
           <li className="font-semibold text-success">{fmt(T.imported, { n: result.imported })}</li>
+          {(result.updated ?? 0) > 0 && <li className="text-fg-2">{fmt(T.updated, { n: result.updated ?? 0 })}</li>}
           {result.skipped.length > 0 && <li className="text-fg-2">{fmt(T.skipped, { n: result.skipped.length })}</li>}
           {result.errors.length > 0 && <li className="text-danger">{fmt(T.errors, { n: result.errors.length })}</li>}
         </ul>
