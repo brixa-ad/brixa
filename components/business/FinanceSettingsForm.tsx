@@ -47,12 +47,12 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettings }) {
         <label className="block">
           <span className={field}>{t.business.share}</span>
           <input inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} className={`${inputClass} tabular-nums`} />
-          <span className="mt-1 block text-[11px] text-subtle">{t.business.shareHint}</span>
+          <span className="field-hint mt-1 block text-[11px] text-subtle">{t.business.shareHint}</span>
         </label>
         <label className="block">
           <span className={field}>{t.business.savingsPercent}</span>
           <input inputMode="decimal" value={savings} onChange={(e) => setSavings(e.target.value)} className={`${inputClass} tabular-nums`} />
-          <span className="mt-1 block text-[11px] text-subtle">{t.business.savingsHint}</span>
+          <span className="field-hint mt-1 block text-[11px] text-subtle">{t.business.savingsHint}</span>
         </label>
         <label className="block">
           <span className={field}>{t.business.goalName}</span>
@@ -66,7 +66,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettings }) {
 
       <div>
         <p className={field}>{t.business.budgetLabel}</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(4,8rem)]">
           {EXPENSE_CATEGORIES.map((c) => (
             <label key={c} className="block">
               <span className="mb-1 block truncate text-[11px] text-subtle">{t.business.categories[c]}</span>

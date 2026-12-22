@@ -254,7 +254,7 @@ export function ClosedDealForm({
         </div>
         {/* the address in parts, as it's written: ул. Шипка 12, бл. 5, вх. А, ет. 3, ап. 7 */}
         <div className="mt-4 flex flex-wrap gap-3">
-          <label className="block w-full min-w-0 text-sm font-medium text-fg-2 sm:w-80">
+          <label className="block w-full min-w-0 text-sm font-medium text-fg-2 sm:w-72">
             {t.location.street}
             <input
               value={draft.street}
@@ -328,7 +328,7 @@ export function ClosedDealForm({
       </Card>
 
       <Card>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="field-row">
           {money("price", `${t.closedDeals.price} (€)`, true)}
           {draft.parking && money("parkingPrice", `${t.closedDeals.parkingPrice} (€)`)}
         </div>
@@ -351,8 +351,10 @@ export function ClosedDealForm({
       </Card>
 
       <Card>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="field-row">
           {text$("brokerName", t.closedDeals.broker, t.closedDeals.brokerPlaceholder, { required: true })}
+          {!draft.doubleSided && text$("colleagueName", t.closedDeals.colleague, t.closedDeals.colleaguePlaceholder)}
+          {!draft.doubleSided && text$("colleagueAgency", t.closedDeals.colleagueAgency, t.closedDeals.agencyPlaceholder, { hint: t.closedDeals.agencyHint })}
         </div>
         <label className="mt-4 flex items-start gap-2 text-sm text-fg-2">
           <input
@@ -366,12 +368,6 @@ export function ClosedDealForm({
             <span className="block text-xs text-muted">{t.closedDeals.doubleHint}</span>
           </span>
         </label>
-        {!draft.doubleSided && (
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {text$("colleagueName", t.closedDeals.colleague, t.closedDeals.colleaguePlaceholder)}
-            {text$("colleagueAgency", t.closedDeals.colleagueAgency, t.closedDeals.agencyPlaceholder, { hint: t.closedDeals.agencyHint })}
-          </div>
-        )}
       </Card>
 
       <Card title={t.closedDeals.note}>

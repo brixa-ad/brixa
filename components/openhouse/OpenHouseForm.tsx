@@ -45,9 +45,10 @@ export function OpenHouseForm({
     >
       <Card description={t.openHouses.planHint}>
         <div className="space-y-5">
+          <div className="field-row">
           <Field label={t.openHouses.property} error={err("propertyId")} required>
             {(props) => (
-              <select {...props} value={draft.propertyId} onChange={(e) => set("propertyId", e.target.value)} className={inputClass}>
+              <select {...props} value={draft.propertyId} onChange={(e) => set("propertyId", e.target.value)} className={`${inputClass} sm:w-80`}>
                 <option value="">—</option>
                 {listings.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -57,18 +58,6 @@ export function OpenHouseForm({
               </select>
             )}
           </Field>
-
-          <div className="field-row">
-            <Field label={t.openHouses.day} error={err("day")} hint={t.openHouses.dayHint} required>
-              {(props) => <input {...props} type="date" value={draft.day} onChange={(e) => set("day", e.target.value)} className={inputClass} />}
-            </Field>
-            <Field label={t.openHouses.from} error={err("from")} required>
-              {(props) => <input {...props} type="time" value={draft.from} onChange={(e) => set("from", e.target.value)} className={inputClass} />}
-            </Field>
-            <Field label={t.openHouses.to} error={err("to")} required>
-              {(props) => <input {...props} type="time" value={draft.to} onChange={(e) => set("to", e.target.value)} className={inputClass} />}
-            </Field>
-          </div>
 
           {members.length > 0 && (
             <Field label={t.openHouses.host}>
@@ -83,6 +72,19 @@ export function OpenHouseForm({
               )}
             </Field>
           )}
+          </div>
+
+          <div className="field-row">
+            <Field label={t.openHouses.day} error={err("day")} hint={t.openHouses.dayHint} required>
+              {(props) => <input {...props} type="date" value={draft.day} onChange={(e) => set("day", e.target.value)} className={inputClass} />}
+            </Field>
+            <Field label={t.openHouses.from} error={err("from")} required>
+              {(props) => <input {...props} type="time" value={draft.from} onChange={(e) => set("from", e.target.value)} className={inputClass} />}
+            </Field>
+            <Field label={t.openHouses.to} error={err("to")} required>
+              {(props) => <input {...props} type="time" value={draft.to} onChange={(e) => set("to", e.target.value)} className={inputClass} />}
+            </Field>
+          </div>
 
           <Field label={t.openHouses.note} error={err("note")}>
             {(props) => (

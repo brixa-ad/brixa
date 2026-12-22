@@ -398,6 +398,7 @@ export function ClientForm({
             )}
           </div>
 
+          <div className="field-row">
           <Field label={t.programs.birthdayLabel} hint={t.programs.birthdayHint} error={err("birthDay")}>
             {(props) => (
               <div className="flex gap-2">
@@ -418,7 +419,7 @@ export function ClientForm({
                 <select
                   value={draft.birthMonth ?? ""}
                   onChange={(e) => set("birthMonth", e.target.value ? Number(e.target.value) : null)}
-                  className={`${inputClass} min-w-0 flex-1`}
+                  className={`${inputClass} min-w-0 flex-1 sm:w-40 sm:flex-none`}
                   aria-label={t.programs.monthPlaceholder}
                 >
                   <option value="">{t.programs.monthPlaceholder}</option>
@@ -432,7 +433,6 @@ export function ClientForm({
             )}
           </Field>
 
-          <div className="field-row">
             <Field label={t.clients.egn} error={err("egn")} hint={egnHint}>
               {(props) => (
                 <input

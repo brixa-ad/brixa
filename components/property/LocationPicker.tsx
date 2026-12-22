@@ -180,6 +180,7 @@ export function LocationPicker({
         </Field>
       </div>
 
+      <div className="field-row">
       {settlementId && (
         <Field
           label={t.location.neighborhood}
@@ -203,6 +204,19 @@ export function LocationPicker({
           )}
         </Field>
       )}
+      <Field label={t.location.cadastral} error={errors.cadastralId}>
+        {(props) => (
+          <input
+            {...props}
+            value={address.cadastralId}
+            maxLength={ADDRESS_LIMITS.cadastralId}
+            onChange={(event) => onAddressChange("cadastralId", event.target.value)}
+            placeholder={t.location.cadastralPlaceholder}
+            className={inputClass}
+          />
+        )}
+      </Field>
+      </div>
 
       <div className="field-row gap-3">
         <Field label={t.location.street} error={errors.street}>
@@ -228,11 +242,9 @@ export function LocationPicker({
             />
           )}
         </Field>
-      </div>
 
-      {showFlatParts && (
-        <div className="field-row gap-3">
-          {(["block", "entrance", "apartment"] as const).map((key) => (
+      {showFlatParts &&
+          (["block", "entrance", "apartment"] as const).map((key) => (
             <Field key={key} label={t.location[key]} error={errors[key]}>
               {(props) => (
                 <input
@@ -245,21 +257,7 @@ export function LocationPicker({
               )}
             </Field>
           ))}
-        </div>
-      )}
-
-      <Field label={t.location.cadastral} error={errors.cadastralId}>
-        {(props) => (
-          <input
-            {...props}
-            value={address.cadastralId}
-            maxLength={ADDRESS_LIMITS.cadastralId}
-            onChange={(event) => onAddressChange("cadastralId", event.target.value)}
-            placeholder={t.location.cadastralPlaceholder}
-            className={inputClass}
-          />
-        )}
-      </Field>
+      </div>
     </div>
   );
 }

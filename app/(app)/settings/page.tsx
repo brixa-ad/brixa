@@ -54,36 +54,7 @@ export default async function SettingsPage() {
       <PageHeader title={t.settings.title} subtitle={t.settings.subtitle} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card title={t.settings.bottomBar} description={t.settings.bottomBarHint}>
-          <BottomBarSettings
-            initial={bottomNavFor(session!.bottomNav, session!.isManager, Boolean(process.env.ANTHROPIC_API_KEY), session!.solo)}
-            all={menuFor(session!.isManager, Boolean(process.env.ANTHROPIC_API_KEY), session!.solo).map((s) => s.key)}
-          />
-        </Card>
-
-        <div className="space-y-6">
-          {session!.platformAdmin && !PERSONAL && (
-            <Card title={t.platform.title} description={t.platform.detailsHint}>
-              <Link href="/admin" className={buttonClass.primary}>
-                <Building2 className="size-4" />
-                {t.platform.menu}
-              </Link>
-            </Card>
-          )}
-
-          {session!.isOwner && !PERSONAL && (
-            <Card title={t.billing.title} description={subStatus} id="subscription">
-              <Link href="/subscription" className={buttonClass.secondary}>
-                <CreditCard className="size-4" />
-                {t.billing.seePlans}
-              </Link>
-            </Card>
-          )}
-
-          <Card title={t.push.title} description={t.push.hint} id="push">
-            <PushSettings />
-          </Card>
-
+        <div className="min-w-0 space-y-6">
           {agency && (
             <Card title={session!.solo ? t.agency.titleSolo : t.agency.title} description={t.agency.hint} id="agency">
               <AgencySettingsForm
@@ -123,12 +94,6 @@ export default async function SettingsPage() {
             </Card>
           )}
 
-          {rules && (
-            <Card title={t.marketing.templateTitle} description={t.marketing.templateHint} id="marketing">
-              <TemplateEditor initial={cleanTemplate(rules.marketing_template)} />
-            </Card>
-          )}
-
           {rules && session!.isOwner && (
             <Card title={t.followUp.rulesTitle} id="follow-up">
               <FollowUpRulesForm
@@ -143,6 +108,43 @@ export default async function SettingsPage() {
               />
             </Card>
           )}
+
+          {rules && (
+            <Card title={t.marketing.templateTitle} description={t.marketing.templateHint} id="marketing">
+              <TemplateEditor initial={cleanTemplate(rules.marketing_template)} />
+            </Card>
+          )}
+
+          <Card title={t.settings.bottomBar} description={t.settings.bottomBarHint}>
+            <BottomBarSettings
+              initial={bottomNavFor(session!.bottomNav, session!.isManager, Boolean(process.env.ANTHROPIC_API_KEY), session!.solo)}
+              all={menuFor(session!.isManager, Boolean(process.env.ANTHROPIC_API_KEY), session!.solo).map((s) => s.key)}
+            />
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          {session!.platformAdmin && !PERSONAL && (
+            <Card title={t.platform.title} description={t.platform.detailsHint}>
+              <Link href="/admin" className={buttonClass.primary}>
+                <Building2 className="size-4" />
+                {t.platform.menu}
+              </Link>
+            </Card>
+          )}
+
+          {session!.isOwner && !PERSONAL && (
+            <Card title={t.billing.title} description={subStatus} id="subscription">
+              <Link href="/subscription" className={buttonClass.secondary}>
+                <CreditCard className="size-4" />
+                {t.billing.seePlans}
+              </Link>
+            </Card>
+          )}
+
+          <Card title={t.push.title} description={t.push.hint} id="push">
+            <PushSettings />
+          </Card>
 
           {session!.isOwner && (
             <Card title={t.legal.exportTitle} description={t.legal.exportText} id="data">

@@ -264,7 +264,6 @@ export function DealForm({
                 </select>
               )}
             </Field>
-          </div>
 
           <Field
             label={t.deals.fieldCommission}
@@ -303,6 +302,7 @@ export function DealForm({
               </div>
             )}
           </Field>
+          </div>
 
           {/* ---- both sides pay us / the other side is another agency ---- */}
           <div className="space-y-3 rounded-xl border border-line p-4">

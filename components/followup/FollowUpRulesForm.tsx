@@ -26,7 +26,7 @@ export function FollowUpRulesForm({ initial, solo = false }: { initial: FollowUp
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-start">
         {/* alone: a client never goes to anyone else */}
         {FIELDS.filter((field) => !(solo && field === "releaseDays")).map((field) => (
           <label key={field} className={`block text-xs font-medium text-muted ${field === "releaseDays" ? "col-span-2" : ""}`}>

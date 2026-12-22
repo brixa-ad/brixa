@@ -108,7 +108,7 @@ export function OfferFields({
         {num("rooms", t.clients.offerRooms, false)}
         <div>
           <span className="block text-sm font-medium text-fg-2">{t.clients.offerPrice}</span>
-          <div className="mt-1.5 grid grid-cols-[1fr_84px] gap-2">
+          <div className="mt-1.5 grid grid-cols-[1fr_84px] gap-2 sm:grid-cols-[8rem_84px]">
             <input
               inputMode="decimal"
               value={offer.price}

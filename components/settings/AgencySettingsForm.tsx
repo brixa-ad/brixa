@@ -145,11 +145,11 @@ export function AgencySettingsForm({
             {t.agency.rentMonths}
             <input inputMode="decimal" value={values.commissionRentMonths} onChange={(e) => set("commissionRentMonths", e.target.value)} className={`${inputClass} mt-1`} />
           </label>
+          <label className="col-span-3 block text-xs font-medium text-muted">
+            {t.agency.referralPercent}
+            <input inputMode="decimal" value={values.referralPercent} onChange={(e) => set("referralPercent", e.target.value)} className={`${inputClass} mt-1`} />
+          </label>
         </div>
-        <label className="mt-3 block text-xs font-medium text-muted sm:w-1/2">
-          {t.agency.referralPercent}
-          <input inputMode="decimal" value={values.referralPercent} onChange={(e) => set("referralPercent", e.target.value)} className={`${inputClass} mt-1`} />
-        </label>
       </div>
 
       {/* ranking points */}

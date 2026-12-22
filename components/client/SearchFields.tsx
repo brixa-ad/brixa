@@ -131,10 +131,10 @@ export function SearchFields({
         <p className="mt-1.5 text-xs text-muted">{t.clients.searchLocationsHint}</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="field-row gap-x-8 gap-y-4">
         <div>
           <span className="mb-1.5 block text-sm font-medium text-fg-2">{t.clients.searchBudget}</span>
-          <div className="grid grid-cols-[1fr_1fr_84px] gap-2">
+          <div className="grid grid-cols-[1fr_1fr_84px] gap-2 sm:grid-cols-[8rem_8rem_84px]">
             {numInput("budgetMin", t.clients.from)}
             {numInput("budgetMax", t.clients.to)}
             <select
@@ -154,7 +154,7 @@ export function SearchFields({
         </div>
         <div>
           <span className="mb-1.5 block text-sm font-medium text-fg-2">{t.clients.searchArea}</span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[7rem_7rem]">
             {numInput("areaMin", t.clients.from)}
             {numInput("areaMax", t.clients.to)}
           </div>
@@ -164,7 +164,7 @@ export function SearchFields({
         </div>
         <div>
           <span className="mb-1.5 block text-sm font-medium text-fg-2">{t.clients.searchRooms}</span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[5rem_5rem]">
             {numInput("roomsMin", t.clients.from, false)}
             {numInput("roomsMax", t.clients.to, false)}
           </div>

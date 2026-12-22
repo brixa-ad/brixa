@@ -147,11 +147,10 @@ export function ContactFields({
           onChanged();
         }}
       />
-      {field("full_name", T.name, { maxLength: 120, autoFocus: !id })}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {field("phone", T.phone, phoneProps)}
-        {field("email", T.email, { maxLength: 200, type: "email" })}
-      </div>
+      {field("full_name", T.name, { maxLength: 120, autoFocus: !id })}
+      {field("phone", T.phone, phoneProps)}
+      {field("email", T.email, { maxLength: 200, type: "email" })}
       <div>
         <label className={labelClass} htmlFor="contact-category">
           {T.category}
@@ -164,6 +163,7 @@ export function ContactFields({
             </option>
           ))}
         </select>
+      </div>
       </div>
 
       <p className={heading}>{T.sectionReach}</p>

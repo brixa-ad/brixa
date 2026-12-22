@@ -71,7 +71,7 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
               maxLength={PROFILE_LIMITS.jobTitle}
               placeholder={t.profile.jobTitlePlaceholder}
               onChange={(e) => set("jobTitle", e.target.value)}
-              className={inputClass}
+              className={`${inputClass} sm:w-60`}
             />
           )}
         </Field>

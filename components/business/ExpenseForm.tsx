@@ -32,8 +32,9 @@ export function ExpenseForm({ today }: { today: string }) {
           } else setFailed(true);
         });
       }}
-      className="grid grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_10rem]"
+      className="space-y-3"
     >
+      <div className="field-row gap-3">
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-muted">{t.business.amount}</span>
         <input inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={`${inputClass} tabular-nums`} />
@@ -52,11 +53,12 @@ export function ExpenseForm({ today }: { today: string }) {
         <span className="mb-1 block text-xs font-medium text-muted">{t.business.date}</span>
         <input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} className={inputClass} />
       </label>
-      <label className="block sm:col-span-3">
+      <label className="block">
         <span className="mb-1 block text-xs font-medium text-muted">{t.business.note}</span>
         <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
       </label>
-      <div className="flex items-center gap-3 sm:col-span-3">
+      </div>
+      <div className="flex items-center gap-3">
         <button type="submit" disabled={pending || !(value > 0)} className={buttonClass.primary}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
           {t.business.add}

@@ -499,13 +499,17 @@ export function PropertyForm({
                   <NumberField label={t.form.bedrooms} value={values.bedrooms} onChange={(v) => set("bedrooms", v)} error={errorText("bedrooms")} />
                   <NumberField label={t.form.floor} value={values.floor} onChange={(v) => set("floor", v)} error={errorText("floor")} allowNegative />
                   <NumberField label={t.form.totalFloors} value={values.totalFloors} onChange={(v) => set("totalFloors", v)} error={errorText("totalFloors")} />
+                </>
+              )}
+            </div>
+            {showBuilding && (
+              <div className="field-row mt-5 sm:grid sm:grid-cols-[repeat(2,16rem)]">
                   <OptionSelect label={t.form.condition} value={values.condition} onChange={(v) => set("condition", v)} codes={CONDITIONS} labels={t.options.condition} error={errorText("condition")} />
                   <OptionSelect label={t.form.construction} value={values.constructionType} onChange={(v) => set("constructionType", v)} codes={CONSTRUCTION_TYPES} labels={t.options.construction} error={errorText("constructionType")} />
                   <OptionSelect label={t.form.furnishing} value={values.furnishing} onChange={(v) => set("furnishing", v)} codes={FURNISHINGS} labels={t.options.furnishing} error={errorText("furnishing")} />
                   <OptionSelect label={t.form.heating} value={values.heating} onChange={(v) => set("heating", v)} codes={HEATINGS} labels={t.options.heating} error={errorText("heating")} />
-                </>
-              )}
-            </div>
+              </div>
+            )}
             {showBuilding && (
               <div className="mt-5">
                 <span className="mb-1.5 block text-sm font-medium text-fg-2">{t.form.exposure}</span>
