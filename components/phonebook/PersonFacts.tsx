@@ -29,6 +29,8 @@ export function PersonFacts({ person }: { person: Person }) {
   add(Cake, t.programs.birthdayLabel, person.birth_day && person.birth_month && date(person.birth_day, person.birth_month, person.birth_year));
   add(PartyPopper, t.programs.nameDayLabel, nameDay);
   add(Briefcase, T.work, [person.job, person.company].filter(Boolean).join(", "));
+  add(Briefcase, T.eik, person.eik);
+  add(Briefcase, T.repName, [person.rep_name, person.rep_phone].filter(Boolean).join(", "));
   add(MapPin, T.address, person.address && (
     <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(person.address)}`} target="_blank" rel="noopener noreferrer" className="text-accent-fg hover:underline">
       {person.address}

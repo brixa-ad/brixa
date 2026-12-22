@@ -13,7 +13,9 @@ export const CONTACT_CLIENT_TYPES = ["buyer", "seller", "tenant", "landlord", "i
 export type ContactClientType = (typeof CONTACT_CLIENT_TYPES)[number];
 
 /** What's written about a contact in words, and how long it may be. */
-export const CONTACT_TEXTS = { company: 120, job: 120, address: 200, family: 500, interests: 500, met: 300 } as const;
+export const CONTACT_TEXTS = { company: 120, job: 120, address: 200, family: 500, interests: 500, met: 300, eik: 13, rep_name: 120, rep_egn: 10, rep_phone: 40 } as const;
+/** a company's fields: shown when the contact is a company */
+export const COMPANY_TEXTS = ["eik", "rep_name", "rep_egn", "rep_phone"] as const;
 export type ContactText = keyof typeof CONTACT_TEXTS;
 
 type Dates = {

@@ -73,6 +73,9 @@ export const CLIENT_TYPES = ["buyer", "seller", "tenant", "landlord", "investor"
 export const CLIENT_CLASSES = ["A", "B", "C"] as const;
 /** What the client did in a past deal (one with no listing in BRIXA). */
 export const PAST_DID = ["bought", "sold", "rented", "let"] as const;
+/** who made a past deal: the broker, another agency, or the client alone (then it isn't the broker's deal) */
+export const PAST_BY = ["us", "agency", "self"] as const;
+export type PastBy = (typeof PAST_BY)[number];
 export type PastDid = (typeof PAST_DID)[number];
 export const CLIENT_SOURCES = [
   "personal",

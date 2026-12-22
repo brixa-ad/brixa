@@ -10,7 +10,7 @@ import { buttonClass, inputClass } from "@/components/ui/form";
 import { photoForm } from "@/lib/contact-photo";
 import { fmt } from "@/lib/i18n/dictionaries";
 import { nameDayIn } from "@/lib/namedays";
-import { CONTACT_CATEGORIES, CONTACT_TEXTS, type ContactCategory, type ContactInput, type ContactText, type Person } from "@/lib/phonebook";
+import { COMPANY_TEXTS, CONTACT_CATEGORIES, CONTACT_TEXTS, type ContactCategory, type ContactInput, type ContactText, type Person } from "@/lib/phonebook";
 import { firstName } from "@/lib/programs";
 import { socialDraft } from "@/lib/reach";
 import { SOCIAL_LABEL } from "@/lib/socials";
@@ -37,6 +37,10 @@ export function contactInput(person: Partial<Person> = {}): ContactInput {
     family: person.family ?? "",
     interests: person.interests ?? "",
     met: person.met ?? "",
+    eik: person.eik ?? "",
+    rep_name: person.rep_name ?? "",
+    rep_egn: person.rep_egn ?? "",
+    rep_phone: person.rep_phone ?? "",
     notes: person.notes ?? "",
   };
 }
@@ -64,6 +68,7 @@ export function ContactFields({
   const { t, lang } = useI18n();
   const T = t.phonebook;
   const [draft, setDraft] = useState<ContactInput>(initial);
+  const [isCompany, setIsCompany] = useState(COMPANY_TEXTS.some((key) => initial[key]));
   // `change`: a new photo, or null — none; not there: as it is
   const [photo, setPhoto] = useState<{ url: string | null; change?: Blob | null }>({ url: photoUrl });
   const [problem, setProblem] = useState<Extract<ContactSaved, { ok: false }> | null>(null);
@@ -165,6 +170,27 @@ export function ContactFields({
         </select>
       </div>
       </div>
+      <label className="flex items-center gap-2 text-sm font-medium text-fg-2">
+        <input
+          type="checkbox"
+          checked={isCompany}
+          onChange={(e) => {
+            setIsCompany(e.target.checked);
+            // not a company: its fields go
+            if (!e.target.checked) setDraft((d) => ({ ...d, eik: "", rep_name: "", rep_egn: "", rep_phone: "" }));
+          }}
+          className="size-4 accent-[var(--accent)]"
+        />
+        {T.isCompany}
+      </label>
+      {isCompany && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {field("eik", T.eik, { inputMode: "numeric", placeholder: T.eikHint })}
+          {field("rep_name", T.repName)}
+          {field("rep_egn", T.repEgn, { inputMode: "numeric" })}
+          {field("rep_phone", T.repPhone, phoneProps)}
+        </div>
+      )}
 
       <p className={heading}>{T.sectionReach}</p>
       <SocialFields value={draft.socials} onChange={(socials) => set("socials", socials)} wrong={problem?.error === "link" ? problem.network : null} />

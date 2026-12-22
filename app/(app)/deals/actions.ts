@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEAL_LIMITS, isDay, validateDeal, type DealErrors, type DealInput } from "@/lib/deal-validation";
-import { CURRENCIES, DEAL_STAGES, PAST_DID, isOneOf, type PastDid } from "@/lib/options";
+import { CURRENCIES, DEAL_STAGES, PAST_BY, PAST_DID, isOneOf, type PastBy, type PastDid } from "@/lib/options";
 import { sofiaToday } from "@/lib/dates";
+import { getI18n } from "@/lib/i18n/server";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -299,7 +300,12 @@ export async function deleteOffer(offerId: string): Promise<DealActionResult> {
 export type PastDealInput = {
   clientId: string;
   did: PastDid;
-  propertyText: string;
+  by: PastBy;
+  city: string;
+  quarter: string;
+  street: string;
+  propertyKind: string;
+  area: number | null;
   preliminaryOn: string;
   notaryOn: string;
   price: number | null;
@@ -307,7 +313,7 @@ export type PastDealInput = {
   commission: number | null;
   notes: string;
 };
-export type PastDealErrors = Partial<Record<"notaryOn" | "preliminaryOn" | "price" | "commission", "invalid">>;
+export type PastDealErrors = Partial<Record<"notaryOn" | "preliminaryOn" | "price" | "commission" | "area", "invalid">>;
 
 /** A deal that is already done, with no listing in BRIXA: won on its notary day (commission 0 when not known). */
 export async function savePastDeal(input: PastDealInput): Promise<{ ok: true } | { ok: false; errors?: PastDealErrors }> {
@@ -320,8 +326,16 @@ export async function savePastDeal(input: PastDealInput): Promise<{ ok: true } |
   if (input.preliminaryOn && (!isDay(input.preliminaryOn) || input.preliminaryOn > input.notaryOn)) errors.preliminaryOn = "invalid";
   if (!amount(input.price)) errors.price = "invalid";
   if (!amount(input.commission)) errors.commission = "invalid";
+  if (input.area !== null && !(Number.isFinite(input.area) && input.area > 0 && input.area <= 100000)) errors.area = "invalid";
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  if (!isOneOf(PAST_DID, input.did) || !isOneOf(CURRENCIES, input.currency)) return { ok: false };
+  if (!isOneOf(PAST_DID, input.did) || !isOneOf(PAST_BY, input.by) || !isOneOf(CURRENCIES, input.currency)) return { ok: false };
+  const ours = input.by === "us";
+  const words = (text: string) => text.trim().replace(/\s+/g, " ").slice(0, 80);
+  // "Двустаен, 65 м² · Варна, кв. Чайка, ул. Пирин 5"
+  const what = [words(input.propertyKind), input.area === null ? "" : `${input.area} м²`].filter(Boolean).join(", ");
+  const where = [words(input.city), words(input.quarter), words(input.street)].filter(Boolean).join(", ");
+  const propertyText = [what, where].filter(Boolean).join(" · ").slice(0, 200);
+  const { t } = await getI18n();
 
   const supabase = await createClient();
   const { data: client } = await supabase
@@ -342,13 +356,15 @@ export async function savePastDeal(input: PastDealInput): Promise<{ ok: true } |
       kind: input.did === "rented" || input.did === "let" ? "rent" : "sale",
       client_side: input.did === "sold" || input.did === "let" ? "seller" : "buyer",
       stage: "notary",
-      status: "won",
+      // another agency's or the client's own deal is kept, but isn't the broker's: lost, with who made it
+      status: ours ? "won" : "lost",
+      lost_reason: ours ? null : t.deals.pastByOptions[input.by],
       closed_on: input.notaryOn,
       preliminary_on: input.preliminaryOn || null,
       price: input.price,
       currency: input.currency,
-      commission: input.commission ?? 0,
-      property_text: input.propertyText.trim().slice(0, 200) || null,
+      commission: ours ? (input.commission ?? 0) : null,
+      property_text: propertyText || null,
       notes: input.notes.trim().slice(0, DEAL_LIMITS.notes) || null,
     })
     .select("id, property_id, client_id")

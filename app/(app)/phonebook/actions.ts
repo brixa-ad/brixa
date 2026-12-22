@@ -18,11 +18,12 @@ import { hasSocials, socialsFrom, type PersonSocial, type SocialDraft } from "@/
 import { getSession } from "@/lib/session";
 import type { Socials } from "@/lib/socials";
 import { createClient } from "@/lib/supabase/server";
+import { parseEgn } from "@/lib/egn";
 import { isValidEmail } from "@/lib/validation";
 
 export type ContactSaved =
   | { ok: true; id: string }
-  | { ok: false; error: "name" | "phone" | "email" | "birthday" | "nameday" | "duplicate" | "photo" | "generic" }
+  | { ok: false; error: "name" | "phone" | "email" | "birthday" | "nameday" | "eik" | "egn" | "duplicate" | "photo" | "generic" }
   /** a network whose text isn't a link or a name */
   | { ok: false; error: "link"; network: PersonSocial }
   /** already a client or a colleague: where they are */
@@ -51,6 +52,10 @@ export async function saveContact(id: string | null, input: ContactInput, photo?
     return { ok: false, error: "nameday" };
   }
   if (input.category && !CONTACT_CATEGORIES.includes(input.category)) return { ok: false, error: "generic" };
+  const eik = input.eik.replace(/\s/g, "");
+  if (eik && !/^\d{9}(\d{4})?$/.test(eik)) return { ok: false, error: "eik" };
+  const repEgn = input.rep_egn.replace(/\s/g, "");
+  if (repEgn && !parseEgn(repEgn)) return { ok: false, error: "egn" };
   const supabase = await createClient();
 
   if (!id && phone) {
@@ -85,6 +90,8 @@ export async function saveContact(id: string | null, input: ContactInput, photo?
       ContactText,
       string | null
     >),
+    eik: eik || null,
+    rep_egn: repEgn || null,
     notes: clean(input.notes, 2000),
   };
   const { data, error } = id
